@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cvflow"
-version = "0.1.0"
+version = "0.1.1"
 description = "Self-hosted Telegram bot that finds well-matched jobs daily and tailors your LaTeX resume per posting."
 readme = "README.md"
 requires-python = ">=3.11"
