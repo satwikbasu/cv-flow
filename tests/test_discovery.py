@@ -5,7 +5,12 @@ import json
 import re
 from datetime import date
 
-from cvflow.discovery import LLM_LIMIT_NOTICE, DiscoveryService, normalize_rows
+from cvflow.discovery import (
+    LLM_KEY_NOTICE,
+    LLM_LIMIT_NOTICE,
+    DiscoveryService,
+    normalize_rows,
+)
 from cvflow.discovery.naukri import NaukriUnreachable
 from cvflow.llm import LLMHTTPError
 from cvflow.statemachine import Status
@@ -816,6 +821,23 @@ def test_discover_notices_when_the_llm_limit_is_hit():
     result = svc.discover()
     assert result["_notices"] == [LLM_LIMIT_NOTICE]
     assert "linkedin:1" in _all_ids(result)  # what was read is still shown, unranked
+
+
+class _RejectedKeyStub(_StubMistral):
+    def generate_structured(self, prompt, **kw):
+        raise LLMHTTPError("HTTP 401: Invalid API Key", 401)
+
+    def generate(self, prompt, **kw):
+        raise LLMHTTPError("HTTP 401: Invalid API Key", 401)
+
+
+def test_discover_says_when_the_key_is_rejected():
+    store = ApplicationStore(":memory:")
+    svc = _two_stage_service(
+        store, lambda **k: [_row("1")], locations=["Remote"], sites=["linkedin"],
+        distiller=_RejectedKeyStub(),
+    )
+    assert LLM_KEY_NOTICE in svc.discover()["_notices"]
 
 
 def test_discover_no_llm_notice_on_a_normal_run():

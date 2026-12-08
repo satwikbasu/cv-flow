@@ -239,3 +239,72 @@ def test_http_errors_keep_the_hosts_reason_and_retry_after(monkeypatch):
         _urllib_post("https://api.example.com/v1/chat/completions", {}, "{}")
     assert "json_validate_failed" in str(excinfo.value)
     assert excinfo.value.status == 400 and excinfo.value.retry_after == 6.0
+
+
+# --- circuit breaker ---
+
+
+def _clock(start: float = 1000.0):
+    t = [start]
+    return t, (lambda: t[0])
+
+
+def test_spent_budget_fails_fast_until_the_cooldown_passes():
+    # Seen live: Groq's daily token budget ran out and every remaining job sat through
+    # three retries of up to a minute each, holding the discover lock for an hour.
+    calls, sleeps = [], []
+    t, now = _clock()
+    client = ChatClient(
+        base_url="b", api_key="k", model="m", max_requests_per_minute=100,
+        post_fn=_flaky([429, 429, 429, None], calls), sleep=sleeps.append, now=now,
+    )
+    with pytest.raises(LLMHTTPError):
+        client.generate("x")
+    assert len(calls) == 3
+    for _ in range(5):
+        with pytest.raises(LLMHTTPError) as excinfo:
+            client.generate("x")
+        assert excinfo.value.status == 429
+    assert len(calls) == 3  # no more network calls, no more waiting
+    t[0] += 301
+    assert client.generate("x") == "ok"
+
+
+def test_breaker_honours_a_long_retry_after():
+    calls = []
+
+    def post(url, headers, body):
+        calls.append(1)
+        raise LLMHTTPError("HTTP 429", 429, retry_after=1800.0)
+
+    t, now = _clock()
+    client = ChatClient(base_url="b", api_key="k", model="m", max_requests_per_minute=100,
+                        post_fn=post, sleep=lambda s: None, now=now)
+    with pytest.raises(LLMHTTPError):
+        client.generate("x")
+    t[0] += 1000
+    with pytest.raises(LLMHTTPError):
+        client.generate("x")
+    assert len(calls) == 3
+
+
+def test_rejected_key_fails_fast_with_a_clear_message():
+    calls = []
+    client = ChatClient(base_url="b", api_key="k", model="m", max_requests_per_minute=100,
+                        post_fn=_flaky([401, None], calls), sleep=lambda s: None)
+    with pytest.raises(LLMHTTPError):
+        client.generate("x")
+    with pytest.raises(LLMHTTPError) as excinfo:
+        client.generate("x")
+    assert excinfo.value.status == 401
+    assert "key" in str(excinfo.value).lower()
+    assert len(calls) == 1
+
+
+def test_a_bad_request_does_not_open_the_breaker():
+    calls = []
+    client = ChatClient(base_url="b", api_key="k", model="m", max_requests_per_minute=100,
+                        post_fn=_flaky([400, None], calls), sleep=lambda s: None)
+    with pytest.raises(LLMHTTPError):
+        client.generate("x")
+    assert client.generate("x") == "ok"

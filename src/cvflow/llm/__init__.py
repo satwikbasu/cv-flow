@@ -33,6 +33,13 @@ class LLMHTTPError(LLMError):
 
 _RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
 _MAX_RETRY_WAIT = 60.0  # never sleep longer than this on one retry, whatever the host says
+# After a rate limit that outlives every retry, or a rejected key, further calls fail at once
+# for a while instead of each sitting through its own retries. A spent daily budget will not
+# come back in the next minute.
+_LIMIT_COOLDOWN = 300.0
+_MAX_LIMIT_COOLDOWN = 3600.0
+_AUTH_COOLDOWN = 600.0
+_AUTH_STATUSES = frozenset({401, 403})
 
 
 def _parse_retry_after(value: str | None) -> float | None:
@@ -152,6 +159,29 @@ class ChatClient:
         self._extra_body = dict(extra_body or {})
         self._window_start = now()
         self._count = 0
+        self._open_until = 0.0
+        self._open_error: LLMHTTPError | None = None
+
+    def _check_breaker(self) -> None:
+        if self._open_error is not None and self._now() < self._open_until:
+            err = self._open_error
+            raise LLMHTTPError(str(err), err.status, err.retry_after)
+
+    def _trip(self, exc: LLMHTTPError) -> None:
+        if exc.status in _AUTH_STATUSES:
+            cooldown = _AUTH_COOLDOWN
+            message = (
+                f"the AI provider rejected the API key (HTTP {exc.status}); "
+                "check the llm api_key in config.yaml"
+            )
+        elif exc.status == 429:
+            wait = exc.retry_after if exc.retry_after is not None else _LIMIT_COOLDOWN
+            cooldown = min(max(wait, _LIMIT_COOLDOWN), _MAX_LIMIT_COOLDOWN)
+            message = f"the AI provider's usage limit was reached: {exc}"
+        else:
+            return
+        self._open_until = self._now() + cooldown
+        self._open_error = LLMHTTPError(message, exc.status, exc.retry_after)
 
     def _spend_one(self) -> None:
         t = self._now()
@@ -198,6 +228,7 @@ class ChatClient:
         elif json_object:
             payload["response_format"] = {"type": "json_object"}
         body = json.dumps(payload)
+        self._check_breaker()
         for attempt in range(1, self._max_retries + 1):
             self._spend_one()
             try:
@@ -205,6 +236,7 @@ class ChatClient:
                 break
             except LLMHTTPError as exc:
                 if exc.status not in _RETRY_STATUSES or attempt == self._max_retries:
+                    self._trip(exc)
                     raise
                 # Prefer the host's own Retry-After (Groq sends one on every 429); a per-minute
                 # token budget outlasts a short fixed backoff.

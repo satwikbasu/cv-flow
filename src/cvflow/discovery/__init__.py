@@ -28,6 +28,7 @@ __all__ = [
     "DiscoveryService",
     "normalize_rows",
     "DropRecord",
+    "LLM_KEY_NOTICE",
     "LLM_LIMIT_NOTICE",
 ]
 
@@ -40,6 +41,10 @@ LLM_LIMIT_NOTICE = (
     "The AI provider's usage limit was reached during this run, so some jobs were skipped "
     "or shown unranked. Skipped jobs are tried again next run (Groq's free plan refills its "
     "daily token budget over 24 hours)."
+)
+LLM_KEY_NOTICE = (
+    "The AI provider rejected the API key, so no jobs could be read or ranked. Check the "
+    "llm api_key in config.yaml, then restart the bot."
 )
 # Pay that only exists as a cut of sales is commission-only, whatever the model called it.
 _COMMISSION_ONLY_RE = re.compile(r"\brevenue[\s-]*shar(?:e|ing)\b|\bcommission[\s-]*only\b", re.I)
@@ -313,6 +318,7 @@ class DiscoveryService:
         self._naukri_reached = False
         self._jobspy_rows_by_site: dict[str, int] = {}
         self._llm_limited = False
+        self._llm_key_rejected = False
 
     def _gather_rows(self) -> list[dict[str, Any]]:
         # One batch per (search, board). The batches are interleaved at the end so a small
@@ -369,8 +375,11 @@ class DiscoveryService:
         return _interleave(batches)
 
     def _note_llm_error(self, exc: Exception) -> None:
-        if getattr(exc, "status", None) == 429:
+        status = getattr(exc, "status", None)
+        if status == 429:
             self._llm_limited = True
+        elif status in (401, 403):
+            self._llm_key_rejected = True
 
     def _source_notices(self) -> list[str]:
         """Per-source health lines for the digest. Naukri attempted on every query but never
@@ -378,6 +387,8 @@ class DiscoveryService:
         notices: list[str] = []
         if self._naukri_enabled and self._naukri_attempted and not self._naukri_reached:
             notices.append(NAUKRI_UNREACHABLE_NOTICE)
+        if self._llm_key_rejected:
+            notices.append(LLM_KEY_NOTICE)
         if self._llm_limited:
             notices.append(LLM_LIMIT_NOTICE)
         # JobSpy swallows a 429 and just returns fewer rows, so the only reliable sign of a block
@@ -487,6 +498,7 @@ class DiscoveryService:
         self._naukri_reached = False
         self._jobspy_rows_by_site = {}
         self._llm_limited = False
+        self._llm_key_rejected = False
         today = self._today()
         drops: dict[str, int] = {}
         records: list[DropRecord] = []
