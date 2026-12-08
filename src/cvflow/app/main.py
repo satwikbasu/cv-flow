@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ from typing import Any
 from cvflow.analysis import JDAnalyzer
 from cvflow.app.bot import build_application
 from cvflow.app.commands import SETUP_HINT, Services
+from cvflow.app.logs import configure_logging
 from cvflow.app.notify import TelegramNotifier
 from cvflow.app.scheduler import build_scheduler
 from cvflow.config import Config, ProviderConfig, load_config
@@ -175,11 +177,12 @@ def build_services(config: Config, config_path: str = "config.yaml") -> Services
         else tailoring_client
     )
 
-    def _discover() -> DiscoverOutcome:
+    def _discover(progress: Callable[[str], None] | None = None) -> DiscoverOutcome:
         return run_discover(
             store=store,
             discovery=discovery,
             notify=notify,
+            progress=progress,
             retention_days=config.discovery.retention_days,
             report_drops=config.discovery.summarize_drops,
             summary_provider=summary_provider,
@@ -273,6 +276,13 @@ def _frontier_provider(fr: Any) -> ProviderConfig:
 def main() -> None:  # pragma: no cover (the composition is tested; polling is not)
     config_path = os.environ.get("CVFLOW_CONFIG", "config.yaml")
     config = load_config(config_path)
+    configure_logging(
+        secrets=[
+            config.telegram.bot_token,
+            config.llm.distillation.api_key,
+            config.llm.tailoring.api_key,
+        ]
+    )
     services = load_services(config_path)
 
     async def _start_scheduler(app: Any) -> None:

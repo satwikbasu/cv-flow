@@ -66,11 +66,12 @@ def build_scheduler(
         misfire_grace_time=3600,  # a restart near cron time must not skip the day's digest
         coalesce=True,
     )
-    sched.add_job(
-        scheduled_heartbeat,
-        "interval",
-        minutes=schedule.heartbeat_interval_minutes,
-        args=[services, bot, chat_id],
-        name="heartbeat",
-    )
+    if schedule.heartbeat_interval_minutes > 0:
+        sched.add_job(
+            scheduled_heartbeat,
+            "interval",
+            minutes=schedule.heartbeat_interval_minutes,
+            args=[services, bot, chat_id],
+            name="heartbeat",
+        )
     return sched

@@ -155,7 +155,7 @@ def main(
 
     command = args[0]
     if command == "discover":
-        outcome = services.discover()
+        outcome = services.discover(echo)
         echo(outcome.digest)
         if outcome.expired:
             echo(f"(expired {outcome.expired} stale job(s) before the run)")

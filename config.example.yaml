@@ -8,7 +8,7 @@ telegram:
 schedule:
   daily_discovery_time: "08:00"        # local time the daily digest is sent
   timezone: "Asia/Kolkata"             # IANA timezone name
-  heartbeat_interval_minutes: 720      # how often the bot posts a short "still running" note
+  heartbeat_interval_minutes: 0        # minutes between "still running" notes; 0 = off
 
 discovery:
   search_terms: ["devops", "backend", "python", "golang", "software engineer"]

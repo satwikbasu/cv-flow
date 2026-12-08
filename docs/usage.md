@@ -9,9 +9,9 @@ At the time you set (08:00 by default), the bot searches the job boards, ranks w
 against your profile, and sends you a short list. Each job shows its title, company, how old the
 posting is, and where it ranked. Below the list is a row of buttons so you can act without typing.
 
-If a board was unreachable that day, the digest says so rather than quietly dropping it. Every so
-often the bot also posts a short "still running" note so you know it is alive; that interval is the
-`heartbeat_interval_minutes` setting.
+If a board was unreachable that day, the digest says so rather than quietly dropping it. If you
+want a short "still running" note every so often as well, set `heartbeat_interval_minutes` to how
+many minutes apart they should be; it is off (0) by default.
 
 ## Picking a job
 

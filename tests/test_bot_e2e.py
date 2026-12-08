@@ -137,7 +137,7 @@ async def test_full_flow_discover_tailor_skip_jobs_expiry_heartbeat(tmp_path: Pa
     services = Services(
         store=store,
         notify=chat.append,
-        discover=lambda: run_discover(
+        discover=lambda *_a: run_discover(
             store=store, discovery=_FakeDiscovery(store), notify=chat.append,
             retention_days=21, now=lambda: NOW, report_drops=True,
         ),

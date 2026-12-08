@@ -17,7 +17,7 @@ def _services(discover: Any = None) -> Services:
     return Services(
         store=ApplicationStore(":memory:"),
         notify=lambda _m: None,
-        discover=discover or (lambda: DiscoverOutcome("digest", [], 0)),
+        discover=discover or (lambda *_a: DiscoverOutcome("digest", [], 0)),
         tailor=lambda job_id: {},  # unused here
         authorized_user_id=CHAT,
     )
@@ -106,3 +106,12 @@ async def test_scheduled_heartbeat_sends_counts() -> None:
     await scheduled_heartbeat(services, bot, CHAT)
     text = bot.send_message.await_args.args[1]
     assert "discovered=1" in text and "alive" in text
+
+
+def test_heartbeat_zero_means_no_heartbeat_job() -> None:
+    bot = SimpleNamespace(send_message=AsyncMock())
+    schedule = ScheduleConfig(
+        daily_discovery_time="08:30", timezone="Asia/Kolkata", heartbeat_interval_minutes=0
+    )
+    sched = build_scheduler(_services(), bot, chat_id=CHAT, schedule=schedule)
+    assert {j.name for j in sched.get_jobs()} == {"daily-discover"}

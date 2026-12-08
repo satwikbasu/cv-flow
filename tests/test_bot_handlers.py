@@ -23,7 +23,7 @@ def _services(
     return Services(
         store=store or ApplicationStore(":memory:"),
         notify=lambda _m: None,
-        discover=discover or (lambda: DiscoverOutcome("digest", [], 0)),
+        discover=discover or (lambda *_a: DiscoverOutcome("digest", [], 0)),
         tailor=tailor or (lambda job_id: {"job_id": job_id, "role": "R", "company": "C",
                                           "pdf_path": "unused.pdf", "diff": "no changes"}),
         authorized_user_id=AUTH_ID,
@@ -119,12 +119,28 @@ async def test_help_mentions_onboard() -> None:
 # --- discover ---
 
 
+async def test_manual_discover_shows_live_progress() -> None:
+    import asyncio
+
+    def _fake_discover(progress: Any) -> DiscoverOutcome:
+        progress("📡 Scraped 12 raw postings in 30s")
+        return DiscoverOutcome("digest", [], 0)
+
+    status = SimpleNamespace(edit_text=AsyncMock())
+    update = _update("/discover")
+    update.effective_message.reply_text = AsyncMock(return_value=status)
+    await on_text(update, _context(_services(discover=_fake_discover)))
+    await asyncio.sleep(0.05)
+    status.edit_text.assert_awaited()
+    assert "Scraped 12" in str(status.edit_text.await_args.args[0])
+
+
 async def test_discover_acks_runs_and_offers_buttons() -> None:
     calls: list[str] = []
     store = ApplicationStore(":memory:")
     _seed(store, "j1")
 
-    def _fake_discover() -> DiscoverOutcome:
+    def _fake_discover(*_a: Any) -> DiscoverOutcome:
         calls.append("ran")
         return DiscoverOutcome("digest text", ["j1"], 0)
 
@@ -141,7 +157,7 @@ async def test_discover_acks_runs_and_offers_buttons() -> None:
 
 async def test_discover_while_running_says_so_and_does_not_double_run() -> None:
     calls: list[str] = []
-    services = _services(discover=lambda: calls.append("ran"))  # type: ignore[arg-type]
+    services = _services(discover=lambda *_a: calls.append("ran"))  # type: ignore[arg-type]
     await services.discover_lock.acquire()
     try:
         update = _update("/discover")
@@ -153,7 +169,7 @@ async def test_discover_while_running_says_so_and_does_not_double_run() -> None:
 
 
 async def test_discover_failure_reaches_the_user() -> None:
-    def _boom() -> DiscoverOutcome:
+    def _boom(*_a: Any) -> DiscoverOutcome:
         raise RuntimeError("scrape exploded")
 
     update = _update("/discover")

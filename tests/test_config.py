@@ -155,3 +155,9 @@ def test_min_fit_score_defaults_to_30_and_can_be_turned_off(tmp_path: Path) -> N
     assert load_config(_write(tmp_path, data)).preferences.min_fit_score == 30
     data["preferences"]["min_fit_score"] = 0
     assert load_config(_write(tmp_path, data)).preferences.min_fit_score == 0
+
+
+def test_heartbeat_is_off_when_not_set(tmp_path: Path) -> None:
+    data = _valid()
+    del data["schedule"]["heartbeat_interval_minutes"]
+    assert load_config(_write(tmp_path, data)).schedule.heartbeat_interval_minutes == 0

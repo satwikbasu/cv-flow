@@ -40,7 +40,7 @@ def _services(runner: _FakeRunner) -> Services:
     return Services(
         store=ApplicationStore(":memory:"),
         notify=lambda _m: None,
-        discover=lambda: None,  # type: ignore[arg-type, return-value]
+        discover=lambda *_a: None,  # type: ignore[arg-type, return-value]
         tailor=lambda _j: {},
         authorized_user_id=AUTH_ID,
         onboard=runner,  # type: ignore[arg-type]

@@ -125,7 +125,7 @@ class Services:
 
     store: ApplicationStore
     notify: Callable[[str], None]
-    discover: Callable[[], DiscoverOutcome]
+    discover: Callable[..., DiscoverOutcome]  # (progress=None): progress gets one-line updates
     tailor: Callable[[str], dict[str, str]]
     authorized_user_id: int
     discover_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
@@ -187,6 +187,13 @@ def _label(services: Services, job_id: str) -> str:
     return f"{app.role} @ {app.company}" if app is not None else job_id
 
 
+async def _show_progress(status: Any, line: str) -> None:
+    try:
+        await status.edit_text(f"🔎 Discovery running...\n{line}")
+    except Exception:  # noqa: BLE001, S110 (progress is a nicety; the digest still arrives)
+        pass
+
+
 async def _do_discover(message: Any, services: Services) -> None:
     if services.discover_lock.locked():
         await message.reply_text(
@@ -194,10 +201,17 @@ async def _do_discover(message: Any, services: Services) -> None:
         )
         return
     async with services.discover_lock:
-        await message.reply_text("🔎 Discovery started, I'll post the digest here soon.")
+        status = await message.reply_text(
+            "🔎 Discovery started, I'll post the digest here soon."
+        )
         loop = asyncio.get_running_loop()
+
+        def progress(line: str) -> None:
+            # Called from the worker thread: edit the one status message on the bot's loop.
+            asyncio.run_coroutine_threadsafe(_show_progress(status, line), loop)
+
         try:
-            outcome = await loop.run_in_executor(None, services.discover)
+            outcome = await loop.run_in_executor(None, services.discover, progress)
         except Exception as exc:  # noqa: BLE001 (a failed run must reach the user)
             await message.reply_text(f"⚠️ Discovery failed: {exc}")
             return

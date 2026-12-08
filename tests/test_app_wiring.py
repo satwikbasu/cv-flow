@@ -24,7 +24,7 @@ def _fake_services(**overrides: Any) -> Services:
     base: dict[str, Any] = {
         "store": ApplicationStore(":memory:"),
         "notify": lambda _m: None,
-        "discover": lambda: DiscoverOutcome("digest text", ["j1"], 0),
+        "discover": lambda *_a: DiscoverOutcome("digest text", ["j1"], 0),
         "tailor": lambda job_id: {"job_id": job_id, "role": "R", "company": "C",
                                   "pdf_path": "x.pdf", "diff": "the diff"},
         "authorized_user_id": 123,

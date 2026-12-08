@@ -79,7 +79,7 @@ def _spy_config(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
         return Services(
             store=ApplicationStore(":memory:"),
             notify=lambda _m: None,
-            discover=lambda: None,  # type: ignore[arg-type, return-value]
+            discover=lambda *_a: None,  # type: ignore[arg-type, return-value]
             tailor=lambda _j: {},
             authorized_user_id=1,
         )
@@ -115,7 +115,7 @@ def test_tailor_failure_is_a_message_not_a_traceback() -> None:
     services = Services(
         store=ApplicationStore(":memory:"),
         notify=lambda _m: None,
-        discover=lambda: None,  # type: ignore[arg-type, return-value]
+        discover=lambda *_a: None,  # type: ignore[arg-type, return-value]
         tailor=boom,
         authorized_user_id=1,
     )

@@ -328,7 +328,10 @@ def load_config(path: str | Path) -> Config:
         schedule=ScheduleConfig(
             daily_discovery_time=daily_time,
             timezone=_get_str(sch, "timezone", "schedule."),
-            heartbeat_interval_minutes=_get_int(sch, "heartbeat_interval_minutes", "schedule."),
+            # 0 (the default) turns the "still running" message off.
+            heartbeat_interval_minutes=_opt_int(
+                sch, "heartbeat_interval_minutes", "schedule.", 0
+            ),
         ),
         discovery=DiscoveryConfig(
             search_terms=_get_str_list(disc, "search_terms", "discovery."),
