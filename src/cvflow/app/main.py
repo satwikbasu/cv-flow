@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from telegram.error import InvalidToken
+
 from cvflow.analysis import JDAnalyzer
 from cvflow.app.bot import build_application
 from cvflow.app.commands import SETUP_HINT, Services
@@ -301,4 +303,10 @@ def main() -> None:  # pragma: no cover (the composition is tested; polling is n
     application = build_application(
         config.telegram.bot_token, services, post_init=_start_scheduler
     )
-    application.run_polling()
+    try:
+        application.run_polling()
+    except InvalidToken:
+        # The library's own message quotes the token; keep it out of the journal.
+        raise SystemExit(
+            "Telegram rejected the bot token. Check telegram.bot_token in config.yaml."
+        ) from None
