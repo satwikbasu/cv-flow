@@ -8,6 +8,7 @@ Single-run locking lives in the bot layer (one asyncio.Lock per verb), not here.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -125,14 +126,27 @@ def run_tailor(
     plan = tailor.plan(analysis, feedback=feedback)
     # Per-job filename so tailored resumes don't overwrite each other on disk.
     stem = "tailored-" + re.sub(r"[^A-Za-z0-9._-]", "-", job_id)
-    pdf = tailor.compile_tailored(plan, output_dir, stem=stem)
+    note = ""
+    try:
+        pdf = tailor.compile_tailored(plan, output_dir, stem=stem)
+    except CompileError:
+        if not getattr(plan, "rephrased", None):
+            raise
+        # A reworded bullet broke the LaTeX; the reorder and project picks are still worth having.
+        plan = dataclasses.replace(plan, rephrased={})
+        pdf = tailor.compile_tailored(plan, output_dir, stem=stem)
+        note = (
+            "The reworded bullets broke the LaTeX build, so this version keeps your "
+            "original wording.\n\n"
+        )
     store.set_tailored(job_id, str(pdf))
     return {
         "job_id": job_id,
         "company": app.company,
         "role": app.role,
         "pdf_path": str(pdf),
-        "diff": tailor.diff(plan),
+        "diff": note + tailor.diff(plan),
+        "unchanged": "yes" if tailor.is_noop(plan) else "",
     }
 
 

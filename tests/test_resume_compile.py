@@ -25,7 +25,7 @@ needs_tectonic = pytest.mark.skipif(
 
 
 class _Stub:
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, **_kw: object) -> str:
         return "{}"
 
 
@@ -126,6 +126,56 @@ def test_compile_tailored_runs_the_numbers_guard_first(tmp_path: Path) -> None:
     )
     with pytest.raises(TailoringError):
         tailor.compile_tailored(plan, tmp_path)
+
+
+def _plan(master):  # type: ignore[no-untyped-def]
+    return TailoringPlan(
+        section_order=list(master.section_order),
+        selected_project_ids=["taskboard"],
+        diff_narration="",
+    )
+
+
+def test_compile_tailored_is_untrusted_and_time_limited(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import subprocess
+
+    import cvflow.resume as resume_mod
+
+    seen: dict[str, object] = {}
+
+    def fake_run(args, **kw):  # type: ignore[no-untyped-def]
+        seen["args"], seen["timeout"] = args, kw.get("timeout")
+        (tmp_path / "_tailored.pdf").write_bytes(b"%PDF")
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setattr(resume_mod.shutil, "which", lambda _n: "/usr/bin/tectonic")
+    monkeypatch.setattr(resume_mod.subprocess, "run", fake_run)
+    master = parse_master(FIXTURE_ROOT)
+    ResumeTailor(_Stub(), master).compile_tailored(_plan(master), tmp_path)
+    assert "--untrusted" in seen["args"]  # type: ignore[operator]
+    assert isinstance(seen["timeout"], int | float)
+
+
+def test_compile_timeout_becomes_a_compile_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import subprocess
+
+    import cvflow.resume as resume_mod
+
+    def slow(args, **kw):  # type: ignore[no-untyped-def]
+        raise subprocess.TimeoutExpired(args, kw.get("timeout", 0))
+
+    monkeypatch.setattr(resume_mod.shutil, "which", lambda _n: "/usr/bin/tectonic")
+    monkeypatch.setattr(resume_mod.subprocess, "run", slow)
+    master = parse_master(FIXTURE_ROOT)
+    with pytest.raises(CompileError):
+        ResumeTailor(_Stub(), master).compile_tailored(_plan(master), tmp_path)
+    with pytest.raises(CompileError):
+        ResumeTailor(_Stub(), master).compile_master(tmp_path)
+    assert not list(FIXTURE_ROOT.glob("_tailored*.tex"))
 
 
 def test_compile_error_is_exported() -> None:

@@ -77,6 +77,27 @@ async def test_unrecognized_text_gets_a_hint_not_a_guess() -> None:
     assert "/help" in _replies(update)
 
 
+# --- tailor reply when nothing changed ---
+
+
+async def test_tailor_reply_says_when_nothing_needed_changing(tmp_path: Path) -> None:
+    pdf = tmp_path / "t.pdf"
+    pdf.write_bytes(b"%PDF")
+    store = ApplicationStore(":memory:")
+    _seed(store)
+    store.set_digest_slots(["j1"])
+    services = _services(
+        store=store,
+        tailor=lambda job_id: {"job_id": job_id, "role": "R", "company": "C",
+                               "pdf_path": str(pdf), "diff": "d", "unchanged": "yes"},
+    )
+    update = _update("/tailor 1")
+    await on_text(update, _context(services))
+    text = _replies(update)
+    assert "Tailored:" not in text
+    assert "already" in text.lower()
+
+
 # --- setup mode (not onboarded yet) ---
 
 

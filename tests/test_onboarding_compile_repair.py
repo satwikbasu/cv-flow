@@ -108,3 +108,16 @@ def test_a_failed_repair_call_flags_instead_of_crashing(tmp_path: Path) -> None:
     assert out.flagged and not out.ok
     flagged = (root / "ONBOARDING_FLAGGED.txt").read_text()
     assert "Undefined control sequence" in flagged and "HTTP 429" in flagged
+
+
+def test_a_hung_compile_counts_as_a_failed_attempt(tmp_path: Path) -> None:
+    root = _tree(tmp_path / "resume")
+    timeouts: list[object] = []
+
+    def hang(cmd: list[str], **kw: Any) -> Any:
+        timeouts.append(kw.get("timeout"))
+        raise subprocess.TimeoutExpired(cmd, kw.get("timeout") or 0)
+
+    out = compile_with_repair(root, FakeBackend({}), attempts=1, runner=hang)
+    assert not out.ok and out.flagged
+    assert timeouts and isinstance(timeouts[0], int | float)

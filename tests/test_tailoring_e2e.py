@@ -22,7 +22,7 @@ class _FakeProvider:
     def __init__(self, payload: str) -> None:
         self.payload = payload
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, **_kw: object) -> str:
         return self.payload
 
 

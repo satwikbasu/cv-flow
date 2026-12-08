@@ -85,7 +85,7 @@ class _FakeDiscovery:
 
 
 class _PlanProvider:
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, **_kw: object) -> str:
         return json.dumps(
             {
                 "section_order": ["skills", "experience", "projects"],

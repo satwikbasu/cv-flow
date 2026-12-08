@@ -189,6 +189,9 @@ class _FakeTailor:
     def diff(self, plan: Any) -> str:
         return "No bullets reworded, every line is verbatim from your master resume."
 
+    def is_noop(self, plan: Any) -> bool:
+        return False
+
 
 def _crux_store(calls: list[str]) -> _TrackingStore:
     store = _TrackingStore(calls)
@@ -223,6 +226,47 @@ def test_tailor_compiles_then_flips_status_and_returns_result(tmp_path: Path) ->
     assert result["role"] == "Backend Dev" and result["company"] == "Acme"
     assert result["pdf_path"].endswith(".pdf") and "m-1" in result["pdf_path"]
     assert "verbatim" in result["diff"]
+
+
+def test_tailor_retries_without_rewrites_when_they_break_the_build(tmp_path: Path) -> None:
+    from cvflow.resume import CompileError, TailoringPlan
+
+    calls: list[str] = []
+    store = _crux_store(calls)
+    compiled: list[dict[str, str]] = []
+
+    class _Rewriting(_FakeTailor):
+        def plan(self, analysis: Any, *, feedback: str | None = None) -> Any:
+            return TailoringPlan(["experience"], [], "", rephrased={"a": "b & c"})
+
+        def compile_tailored(self, plan: Any, outdir: Any, *, stem: str) -> Path:
+            compiled.append(dict(plan.rephrased))
+            if plan.rephrased:
+                raise CompileError("Misplaced alignment tab character &")
+            return super().compile_tailored(plan, outdir, stem=stem)
+
+    result = run_tailor(
+        "m:1", store=store, tailor=_Rewriting(calls), output_dir=str(tmp_path),
+        use_jd_analysis=False, analyzer=None,
+    )
+    assert compiled == [{"a": "b & c"}, {}]
+    assert "original wording" in result["diff"]
+    assert store.get("m:1").status is Status.TAILORED  # type: ignore[union-attr]
+
+
+def test_tailor_reports_when_nothing_changed(tmp_path: Path) -> None:
+    calls: list[str] = []
+    store = _crux_store(calls)
+
+    class _Noop(_FakeTailor):
+        def is_noop(self, plan: Any) -> bool:
+            return True
+
+    result = run_tailor(
+        "m:1", store=store, tailor=_Noop(calls), output_dir=str(tmp_path),
+        use_jd_analysis=False, analyzer=None,
+    )
+    assert result["unchanged"] == "yes"
 
 
 def test_tailor_failure_leaves_status_untouched(tmp_path: Path) -> None:

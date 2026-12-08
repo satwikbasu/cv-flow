@@ -221,8 +221,15 @@ async def _do_tailor(job_id: str, message: Any, services: Services) -> None:
         except Exception as exc:  # noqa: BLE001 (a failed run must reach the user)
             await message.reply_text(f"⚠️ Tailoring failed for {label}: {exc}")
             return
-        headline = f"✅ Tailored: {result['role']} @ {result['company']}"
-        await message.reply_text(f"{headline}\n\n{result['diff']}")
+        if result.get("unchanged"):
+            headline = f"📄 {result['role']} @ {result['company']}"
+            await message.reply_text(
+                f"{headline}\n\nYour master resume already suits this job, so nothing "
+                "needed changing. Here it is as-is."
+            )
+        else:
+            headline = f"✅ Tailored: {result['role']} @ {result['company']}"
+            await message.reply_text(f"{headline}\n\n{result['diff']}")
         pdf = Path(result["pdf_path"])
         with pdf.open("rb") as fh:
             await message.reply_document(document=fh, filename=pdf.name, caption=headline)

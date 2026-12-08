@@ -108,9 +108,11 @@ class _FakeProvider:
     def __init__(self, payload: str) -> None:
         self.payload = payload
         self.prompts: list[str] = []
+        self.options: list[dict[str, object]] = []
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, **kw: object) -> str:
         self.prompts.append(prompt)
+        self.options.append(kw)
         return self.payload
 
 
@@ -427,3 +429,49 @@ def test_diff_describes_reorder_and_project_selection() -> None:
     assert "taskboard" in diff.lower()
     # no rewrites in this plan -> the truthful summary says so (model prose is not shown)
     assert "No bullets reworded" in diff
+
+
+# --- call options, LaTeX safety of rewrites, no-op detection ---
+
+
+def test_plan_asks_for_json_with_a_token_cap() -> None:
+    p = _FakeProvider(_combined_json())
+    ResumeTailor(p, _exp_master()).plan(_jd())
+    assert p.options[0].get("json_object") is True
+    assert p.options[0].get("temperature") == 0
+    assert isinstance(p.options[0].get("max_tokens"), int)
+
+
+def test_rewrite_that_adds_latex_commands_or_bare_specials_is_rejected() -> None:
+    t = ResumeTailor(_FakeProvider("{}"), _exp_master(), rephrase=True)
+    original = "Cut build time by 40\\% with caching"
+    assert t._latex_ok(original, "Reduced build time by 40\\% with caching")
+    assert not t._latex_ok(original, "Cut build time by 40% with caching")
+    assert not t._latex_ok(original, "Cut build time \\input{x} by 40\\% with caching")
+    assert not t._latex_ok(original, "R&D: cut build time by 40\\% with caching")
+    assert not t._latex_ok(original, "Cut {build time by 40\\% with caching")
+    assert t._latex_ok("Used \\textbf{Go}", "Wrote \\textbf{Go} services")
+
+
+def test_plan_drops_a_rewrite_that_would_break_the_build() -> None:
+    payload = _combined_json(rewrites=["Built python_flask APIs & tools", "x"])
+    t = ResumeTailor(_FakeProvider(payload), _exp_master(), rephrase=True)
+    plan = t.plan(_jd())
+    assert "Built python flask APIs for tooling" not in plan.rephrased
+
+
+def test_is_noop_spots_a_plan_that_changes_nothing() -> None:
+    master = _master()
+    t = ResumeTailor(_FakeProvider("{}"), master, max_projects=5)
+    same = TailoringPlan(
+        section_order=list(master.section_order),
+        selected_project_ids=[p.project_id for p in master.projects],
+        diff_narration="",
+    )
+    assert t.is_noop(same)
+    moved = TailoringPlan(
+        section_order=list(reversed(master.section_order)),
+        selected_project_ids=[p.project_id for p in master.projects],
+        diff_narration="",
+    )
+    assert not t.is_noop(moved)

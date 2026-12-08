@@ -66,6 +66,34 @@ def _resume_item_bodies(text: str) -> list[tuple[int, int, str]]:
     return spans
 
 
+# A tailored compile that hangs (a runaway macro, a stuck package fetch) must not hold the
+# tailor lock forever.
+_COMPILE_TIMEOUT = 180
+# Room for a reworded copy of every bullet plus the plan; a reasoning model also spends
+# some of this thinking.
+_PLAN_MAX_TOKENS = 8192
+# The first ~200 characters of a project file are mostly its LaTeX heading; show the model
+# enough to see what the project actually did.
+_PROJECT_PREVIEW_CHARS = 600
+
+_LATEX_CMD_RE = re.compile(r"\\[A-Za-z]+")
+_LATEX_SPECIALS = "%&#_$^~"
+
+
+def _bare(text: str, ch: str) -> int:
+    """How many times ``ch`` appears without a backslash in front of it."""
+    return sum(1 for i, c in enumerate(text) if c == ch and (i == 0 or text[i - 1] != "\\"))
+
+
+def _tectonic(args: list[str]) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(  # noqa: S603 (fixed arg list, no shell)
+            args, capture_output=True, text=True, timeout=_COMPILE_TIMEOUT
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise CompileError(f"tectonic took longer than {_COMPILE_TIMEOUT}s") from exc
+
+
 def _substitute_bullets(text: str, rephrased: dict[str, str]) -> str:
     """Replace each ``\\resumeItem`` body with ``rephrased[body]`` when present (else leave it)."""
     out: list[str] = []
@@ -144,7 +172,14 @@ class CompileError(Exception):
 
 
 class _Provider(Protocol):
-    def generate(self, prompt: str) -> str: ...
+    def generate(
+        self,
+        prompt: str,
+        *,
+        temperature: float | None = ...,
+        max_tokens: int | None = ...,
+        json_object: bool = ...,
+    ) -> str: ...
 
 
 def _strip_code_fence(text: str) -> str:
@@ -235,7 +270,8 @@ class ResumeTailor:
         common = {
             "sections": ", ".join(self._master.section_order),
             "projects": "\n".join(
-                f"- {p.project_id}: {p.content[:200]}" for p in self._master.projects
+                f"- {p.project_id}: {p.content[:_PROJECT_PREVIEW_CHARS]}"
+                for p in self._master.projects
             ),
             "req": ", ".join(jd.required_skills),
             "pref": ", ".join(jd.preferred_quals),
@@ -248,7 +284,9 @@ class ResumeTailor:
             )
         else:
             prompt = _PLAN_PROMPT.format(**common)
-        raw = self._provider.generate(prompt)
+        raw = self._provider.generate(
+            prompt, temperature=0, json_object=True, max_tokens=_PLAN_MAX_TOKENS
+        )
         try:
             d = json.loads(_strip_code_fence(raw))
         except (ValueError, json.JSONDecodeError) as exc:
@@ -324,6 +362,7 @@ class ResumeTailor:
                 and reword.strip()
                 and reword != original
                 and self._guard_ok(original, reword)
+                and self._latex_ok(original, reword)
             ):
                 out[original] = reword
         return out
@@ -348,6 +387,29 @@ class ResumeTailor:
         a fabricated metric. Any invented skill or tool is caught by the user reviewing the
         before/after diff posted with the PDF."""
         return _numbers(reword) <= _numbers(original)
+
+    def _latex_ok(self, original: str, reword: str) -> bool:
+        """True unless ``reword`` would change the LaTeX rather than the words: a command the
+        original did not use, an unbalanced brace, or a bare special character (``%`` starts a
+        comment, ``&`` and ``_`` break the build)."""
+        if set(_LATEX_CMD_RE.findall(reword)) - set(_LATEX_CMD_RE.findall(original)):
+            return False
+        if _bare(reword, "{") != _bare(reword, "}"):
+            return False
+        return all(_bare(reword, ch) <= _bare(original, ch) for ch in _LATEX_SPECIALS)
+
+    def is_noop(self, plan: TailoringPlan) -> bool:
+        """True when the plan would produce the master resume unchanged."""
+        order = [s for s in self._master.section_order if s not in self._disabled_sections]
+        projects = (
+            [] if "projects" in self._disabled_sections
+            else [p.project_id for p in self._master.projects]
+        )
+        return (
+            not plan.rephrased
+            and plan.section_order == order
+            and plan.selected_project_ids == projects
+        )
 
     def assert_no_new_facts(self, tailored_tex: str) -> None:
         """Raise if the rendered tex introduces a number not present anywhere in the master +
@@ -434,10 +496,9 @@ class ResumeTailor:
         tailored_path = self._master.root / f"{stem}.tex"
         tailored_path.write_text(self.tailored_document(plan))
         try:
-            result = subprocess.run(  # noqa: S603 (fixed arg list, no shell)
-                ["tectonic", "-X", "compile", str(tailored_path), "--outdir", str(outdir)],  # noqa: S607 (tectonic comes from PATH by design)
-                capture_output=True,
-                text=True,
+            result = _tectonic(
+                ["tectonic", "-X", "compile", "--untrusted", str(tailored_path),
+                 "--outdir", str(outdir)]
             )
             if result.returncode != 0:
                 raise CompileError(result.stderr[-2000:])
@@ -451,18 +512,9 @@ class ResumeTailor:
             raise CompileError("tectonic not found on PATH")
         outdir = Path(outdir)
         outdir.mkdir(parents=True, exist_ok=True)
-        result = subprocess.run(  # noqa: S603 (fixed arg list, no shell)
-            [  # noqa: S607 (tectonic comes from PATH by design)
-                "tectonic",
-                "-X",
-                "compile",
-                "--untrusted",
-                str(self._master.root / "master.tex"),
-                "--outdir",
-                str(outdir),
-            ],
-            capture_output=True,
-            text=True,
+        result = _tectonic(
+            ["tectonic", "-X", "compile", "--untrusted",
+             str(self._master.root / "master.tex"), "--outdir", str(outdir)]
         )
         if result.returncode != 0:
             raise CompileError(result.stderr[-2000:])

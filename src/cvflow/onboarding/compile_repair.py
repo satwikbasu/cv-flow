@@ -7,12 +7,15 @@ import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from cvflow.onboarding import OnboardingError
 from cvflow.onboarding.backends import GenerationBackend
 from cvflow.onboarding.prompt import build_fix_prompt
 from cvflow.resume import parse_master
+
+_COMPILE_TIMEOUT = 180  # seconds; a hung compile is one failed attempt, not a stuck bot
 
 
 @dataclass(frozen=True)
@@ -86,12 +89,18 @@ def compile_with_repair(
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
         for n in range(1, attempts + 1):
-            res = runner(
-                ["tectonic", "-X", "compile", "--untrusted", "--keep-logs",
-                 "-o", str(out), str(root / "master.tex")],
-                capture_output=True,
-                text=True,
-            )
+            try:
+                res = runner(
+                    ["tectonic", "-X", "compile", "--untrusted", "--keep-logs",
+                     "-o", str(out), str(root / "master.tex")],
+                    capture_output=True,
+                    text=True,
+                    timeout=_COMPILE_TIMEOUT,
+                )
+            except subprocess.TimeoutExpired:
+                res = SimpleNamespace(
+                    returncode=1, stderr=f"tectonic took longer than {_COMPILE_TIMEOUT}s"
+                )
             if res.returncode == 0 and (out / "master.pdf").exists():
                 lost = _loss_note(baseline, _counts(root)) if repaired else ""
                 return CompileOutcome(True, n, "", bool(lost), lost)
