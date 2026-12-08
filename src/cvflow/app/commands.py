@@ -31,7 +31,9 @@ if TYPE_CHECKING:
     from cvflow.app.main import OnboardRunner
     from cvflow.runs import DiscoverOutcome
 
-__all__ = ["Action", "parse_action", "Services", "on_text", "build_job_keyboard"]
+__all__ = [
+    "Action", "parse_action", "Services", "on_text", "build_job_keyboard", "SETUP_HINT"
+]
 
 _VERBS = {
     "tailor": "tailor",
@@ -130,6 +132,10 @@ class Services:
     tailor_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     onboard: OnboardRunner | None = None
     onboard_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    # False until a profile and resume exist: only /onboard and /help work.
+    ready: bool = True
+    # Rebuilds the pipeline from disk in place (after onboarding writes new files).
+    reload: Callable[[], None] | None = None
 
 
 _HELP = (
@@ -139,9 +145,17 @@ _HELP = (
     "/skip N: hide job N (also: skip 2 4, skip 2-4)\n"
     "/jobs [open|tailored|all]: the backlog, freshly numbered\n"
     "/status: counts per state\n"
+    "/onboard: set up or replace your profile from your resume\n"
     "/help: this message\n\n"
     "Plain text works too: 'tailor 3', 't 3', or just '3' after a list."
 )
+
+SETUP_HINT = (
+    "👋 Let's set you up first. Send /onboard, then your resume as a PDF or DOCX. "
+    "It takes a few minutes, and after that I can look for jobs."
+)
+
+_NEEDS_PROFILE = {"discover", "jobs", "tailor", "skip", "status"}
 
 _HINT = "🤔 I didn't catch that. Try /tailor 3, /skip 2, /jobs, or /help for everything."
 
@@ -277,6 +291,9 @@ async def on_text(update: Any, context: Any) -> None:
     action = parse_action(message.text, services.store.digest_slots())
     if action is None:
         await message.reply_text(_HINT)
+        return
+    if not services.ready and action.kind in _NEEDS_PROFILE:
+        await message.reply_text(SETUP_HINT)
         return
     if action.kind == "help":
         await message.reply_text(_HELP)

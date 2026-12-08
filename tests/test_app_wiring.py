@@ -11,7 +11,7 @@ from telegram.ext import CallbackQueryHandler, MessageHandler
 from cvflow import cli
 from cvflow.app.bot import build_application
 from cvflow.app.commands import Services
-from cvflow.app.main import NotOnboardedError, build_services
+from cvflow.app.main import NotOnboardedError, build_services, load_services
 from cvflow.app.notify import TelegramNotifier
 from cvflow.config import load_config
 from cvflow.runs import DiscoverOutcome
@@ -128,6 +128,37 @@ def test_build_services_raises_not_onboarded_when_profile_missing(tmp_path: Path
     (tmp_path / "profile" / "form_fields.json").unlink()  # never onboarded
     with pytest.raises(NotOnboardedError):
         build_services(load_config(cfg))
+
+
+def test_load_services_starts_in_setup_mode_when_not_onboarded(tmp_path: Path) -> None:
+    cfg = _config_file(tmp_path)
+    (tmp_path / "profile" / "form_fields.json").unlink()  # fresh install
+    services = load_services(str(cfg))
+    assert services.ready is False
+    assert services.onboard is not None  # /onboard must work before a profile exists
+    with pytest.raises(NotOnboardedError):
+        services.discover()
+    with pytest.raises(NotOnboardedError):
+        services.tailor("j1")
+
+
+def test_reload_after_onboarding_brings_the_pipeline_up(tmp_path: Path) -> None:
+    cfg = _config_file(tmp_path)
+    fields = tmp_path / "profile" / "form_fields.json"
+    saved = fields.read_text()
+    fields.unlink()
+    services = load_services(str(cfg))
+    lock = services.discover_lock
+    fields.write_text(saved)  # onboarding wrote the profile
+    assert services.reload is not None
+    services.reload()
+    assert services.ready is True
+    assert services.discover_lock is lock  # same object: the scheduler keeps working
+
+
+def test_load_services_is_ready_when_onboarded(tmp_path: Path) -> None:
+    services = load_services(str(_config_file(tmp_path)))
+    assert services.ready is True
 
 
 def test_cli_without_onboarding_exits_with_a_clear_message(tmp_path: Path) -> None:

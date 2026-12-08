@@ -76,11 +76,13 @@ main() {
     log "This shell needs ~/.local/bin on PATH: run 'source ~/.profile' or open a new login shell."
     log "(Ubuntu's default ~/.profile already adds it at login; the appended line covers non-login shells.)"
     log ""
-    log "Next step: build your profile from your existing resume with"
-    log "    cd ${REPO_ROOT} && .venv/bin/cvflow onboard path/to/your-resume.pdf"
     if [ "${FLAG_NO_SERVICES}" != "1" ]; then
-        log "Then start the bot with: systemctl --user start cvflow.service"
+        log "Next step: open your bot in Telegram, send /onboard, then attach your resume."
+        log "Or from this terminal:"
+    else
+        log "Next step: build your profile from your existing resume with"
     fi
+    log "    cd ${REPO_ROOT} && .venv/bin/cvflow onboard path/to/your-resume.pdf"
 }
 
 checkout_ref() {
@@ -424,11 +426,15 @@ install_service() {
 
     systemctl --user daemon-reload || log_warn "systemctl --user daemon-reload failed"
 
-    # Enable for the next login, but do NOT start it now: the bot needs an
-    # onboarded profile and a filled-in config, so starting it here would make
-    # it crash-loop every RestartSec until the user runs onboard.
     systemctl --user enable cvflow.service \
         || log_warn "could not enable the user service; run: systemctl --user enable cvflow.service"
+    # Start (or restart, on an upgrade) right away. Without a profile the bot
+    # runs in setup mode and answers /onboard, so there is nothing to wait for.
+    if systemctl --user restart cvflow.service; then
+        log_ok "started the bot"
+    else
+        log_warn "could not start the bot; run: systemctl --user start cvflow.service"
+    fi
 
     # Lingering keeps the user manager (and the bot) alive after logout.
     if [ "$(loginctl show-user "${user}" -p Linger --value 2>/dev/null)" != "yes" ]; then
@@ -440,7 +446,6 @@ install_service() {
         fi
     fi
 
-    log "Once you have onboarded, start the bot with: systemctl --user start cvflow.service"
     log "Watch it with: journalctl --user -u cvflow.service -f"
 }
 

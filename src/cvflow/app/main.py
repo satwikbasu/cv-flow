@@ -8,6 +8,7 @@ the notifier only reach out when a run actually happens.
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,7 +16,7 @@ from typing import Any
 
 from cvflow.analysis import JDAnalyzer
 from cvflow.app.bot import build_application
-from cvflow.app.commands import Services
+from cvflow.app.commands import SETUP_HINT, Services
 from cvflow.app.notify import TelegramNotifier
 from cvflow.app.scheduler import build_scheduler
 from cvflow.config import Config, ProviderConfig, load_config
@@ -31,7 +32,9 @@ from cvflow.resume import ResumeTailor, parse_master
 from cvflow.runs import DiscoverOutcome, OnboardOutcome, run_discover, run_onboard, run_tailor
 from cvflow.storage import ApplicationStore
 
-__all__ = ["NotOnboardedError", "build_services", "main"]
+__all__ = [
+    "NotOnboardedError", "build_services", "build_setup_services", "load_services", "main"
+]
 
 
 class NotOnboardedError(RuntimeError):
@@ -154,9 +157,13 @@ def build_services(config: Config, config_path: str = "config.yaml") -> Services
     fact_corpus = knowledge.full_context()
     if skills_yaml.exists():
         fact_corpus += "\n" + skills_yaml.read_text()
+    try:
+        master = parse_master(master_root)
+    except FileNotFoundError as exc:
+        raise NotOnboardedError() from exc
     tailor = ResumeTailor(
         tailoring_client,
-        parse_master(master_root),
+        master,
         max_projects=config.resume.max_projects,
         fact_corpus=fact_corpus,
         rephrase=config.resume.rephrase,
@@ -192,22 +199,70 @@ def build_services(config: Config, config_path: str = "config.yaml") -> Services
             notify=notify,
         )
 
-    fr = config.onboarding.frontier
-    runner = OnboardRunner(
-        config,
-        config_path,
-        tailoring_client,
-        distiller,
-        _chat_client(_frontier_provider(fr)) if fr is not None else None,
-    )
     return Services(
         store=store,
-        onboard=runner,
+        onboard=_onboard_runner(config, config_path, tailoring_client, distiller),
         notify=notify,
         discover=_discover,
         tailor=_tailor,
         authorized_user_id=config.telegram.authorized_user_id,
     )
+
+
+def _onboard_runner(
+    config: Config, config_path: str, tailoring: ChatClient, distiller: ChatClient
+) -> OnboardRunner:
+    fr = config.onboarding.frontier
+    frontier = _chat_client(_frontier_provider(fr)) if fr is not None else None
+    return OnboardRunner(config, config_path, tailoring, distiller, frontier)
+
+
+def _not_onboarded(*_args: Any) -> Any:
+    raise NotOnboardedError()
+
+
+def build_setup_services(config: Config, config_path: str = "config.yaml") -> Services:
+    """Services for a fresh install: only /onboard and /help do anything yet."""
+    return Services(
+        store=ApplicationStore(config.storage.db_path),
+        onboard=_onboard_runner(
+            config,
+            config_path,
+            _chat_client(config.llm.tailoring),
+            _chat_client(config.llm.distillation),
+        ),
+        notify=TelegramNotifier(config.telegram.bot_token, config.telegram.authorized_user_id),
+        discover=_not_onboarded,
+        tailor=_not_onboarded,
+        authorized_user_id=config.telegram.authorized_user_id,
+        ready=False,
+    )
+
+
+def _build(config_path: str) -> Services:
+    config = load_config(config_path)
+    try:
+        return build_services(config, config_path=config_path)
+    except NotOnboardedError:
+        return build_setup_services(config, config_path=config_path)
+
+
+# Swapped in place on reload so the handlers and the scheduler, which hold the
+# same Services object, see the new pipeline. The locks stay put.
+_RELOADED = ("store", "notify", "discover", "tailor", "onboard", "ready")
+
+
+def load_services(config_path: str = "config.yaml") -> Services:
+    """Build the bot's services, in setup mode when nothing is onboarded yet."""
+    services = _build(config_path)
+
+    def _reload() -> None:
+        fresh = _build(config_path)
+        for name in _RELOADED:
+            setattr(services, name, getattr(fresh, name))
+
+    services.reload = _reload
+    return services
 
 
 def _frontier_provider(fr: Any) -> ProviderConfig:
@@ -218,10 +273,7 @@ def _frontier_provider(fr: Any) -> ProviderConfig:
 def main() -> None:  # pragma: no cover (the composition is tested; polling is not)
     config_path = os.environ.get("CVFLOW_CONFIG", "config.yaml")
     config = load_config(config_path)
-    try:
-        services = build_services(config, config_path=config_path)
-    except NotOnboardedError as exc:
-        raise SystemExit(str(exc)) from exc
+    services = load_services(config_path)
 
     async def _start_scheduler(app: Any) -> None:
         build_scheduler(
@@ -230,6 +282,11 @@ def main() -> None:  # pragma: no cover (the composition is tested; polling is n
             chat_id=config.telegram.authorized_user_id,
             schedule=config.schedule,
         ).start()
+        if not services.ready:
+            try:
+                await app.bot.send_message(config.telegram.authorized_user_id, SETUP_HINT)
+            except Exception as exc:  # noqa: BLE001 (the user may not have opened the chat yet)
+                logging.getLogger("cvflow.bot").warning("could not send the setup hint: %s", exc)
 
     application = build_application(
         config.telegram.bot_token, services, post_init=_start_scheduler

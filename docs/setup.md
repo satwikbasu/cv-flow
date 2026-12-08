@@ -37,9 +37,9 @@ Tectonic LaTeX compiler, and then asks you for the three values above. It checks
 against the API as you type it, so a wrong paste gets caught right away. When it finishes it runs a
 quick self-check so you can see everything is wired up.
 
-The installer also registers a systemd user service and enables it, but does not start it yet; the
-bot would only crash-loop until you have onboarded. It turns on lingering so the service can keep
-running after you log out and across reboots.
+The installer also registers a systemd user service, enables it and starts it. Until you have
+onboarded, the bot runs in setup mode: it answers `/onboard` and `/help` and nothing else. It turns
+on lingering so the service can keep running after you log out and across reboots.
 
 If you are scripting the install or have no terminal to type into, pass `--non-interactive` and set
 `CVFLOW_BOT_TOKEN` and `CVFLOW_LLM_KEY` in the environment. Pass `--no-services` to skip the
@@ -48,14 +48,10 @@ systemd setup.
 ## Onboard yourself
 
 The bot needs to know who you are before it can rank jobs or tailor a resume. The easy way is to
-start the bot once and send it your resume over Telegram:
-
-```bash
-systemctl --user start cvflow.service
-```
-
-Then message your bot `/onboard` and attach your resume as a PDF or DOCX. It reads your resume,
-builds the profile and a compile-ready LaTeX master resume, and asks you to confirm a few details.
+do it over Telegram: the bot is already running, so message it `/onboard` and attach your resume as
+a PDF or DOCX. It reads your resume, builds the profile and a compile-ready LaTeX master resume,
+and asks you to confirm a few details. When it finishes, the bot picks up the new profile on its
+own; there is nothing to restart.
 Remember that a scanned PDF (an image of a page) has no text to read, so export a text-based file.
 
 You can also do it from the command line without the bot running:
@@ -75,7 +71,7 @@ Run the self-check any time to confirm the config, profile, and resume all hold 
 cd ~/cv-flow && .venv/bin/python -m cvflow.checkup
 ```
 
-Once that looks good, the bot is already running from the onboarding step above. To manage it:
+The installer already started the bot. To manage it:
 
 ```bash
 systemctl --user restart cvflow.service    # restart after a config change

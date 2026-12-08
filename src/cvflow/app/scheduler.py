@@ -22,6 +22,8 @@ __all__ = ["build_scheduler", "scheduled_discover", "scheduled_heartbeat"]
 
 
 async def scheduled_discover(services: Services, bot: Any, chat_id: int) -> None:
+    if not services.ready:
+        return  # nothing to search for until onboarding has run
     if services.discover_lock.locked():
         return  # a manual run is already producing today's digest
     async with services.discover_lock:

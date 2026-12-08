@@ -113,16 +113,13 @@ jobs:
         run: chown -R cvflow:cvflow .
       - name: First install run
         # systemctl is absent in a plain container, so install_service writes
-        # the unit file and declines to start it. That is exactly what we want
-        # to assert below: a unit that is written but never started.
+        # the unit file and skips enabling and starting it.
         run: sudo -u cvflow -H env CVFLOW_SKIP_VALIDATION=1 CVFLOW_SKIP_TECTONIC_WARM=1 scripts/install.sh --non-interactive
-      - name: Unit is written, carries Environment=PATH, and is not started
+      - name: Unit is written and carries Environment=PATH
         run: |
           unit="/home/cvflow/.config/systemd/user/cvflow.service"
           test -f "$unit"
           grep -q '^Environment=PATH=%h/.local/bin' "$unit"
-          # The installer must never start or enable-now the service.
-          ! grep -rq 'enable --now' scripts/install.sh
       - name: The written unit is a valid systemd unit
         # systemd-analyze parses the unit without a running manager, so it
         # catches directive mistakes (e.g. a quoted WorkingDirectory that is no

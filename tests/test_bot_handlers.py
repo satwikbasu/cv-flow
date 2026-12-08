@@ -77,6 +77,24 @@ async def test_unrecognized_text_gets_a_hint_not_a_guess() -> None:
     assert "/help" in _replies(update)
 
 
+# --- setup mode (not onboarded yet) ---
+
+
+async def test_setup_mode_points_work_commands_at_onboard() -> None:
+    services = _services()
+    services.ready = False
+    for text in ["/discover", "/jobs", "/tailor 1", "skip 2", "/status"]:
+        update = _update(text)
+        await on_text(update, _context(services))
+        assert "/onboard" in _replies(update), text
+
+
+async def test_help_mentions_onboard() -> None:
+    update = _update("/help")
+    await on_text(update, _context(_services()))
+    assert "/onboard" in _replies(update)
+
+
 # --- discover ---
 
 

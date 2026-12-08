@@ -123,6 +123,40 @@ async def test_happy_path_replies_and_pdf(tmp_path: Path) -> None:
     assert last.effective_message.reply_document.await_args.kwargs["filename"] == "onboarding.pdf"
 
 
+async def _onboard_through_chat(ctx: Any) -> SimpleNamespace:
+    await on_text(_msg("/onboard"), ctx)
+    await on_document(_msg(document=_doc("cv.pdf")), ctx)
+    await on_text(_msg("done"), ctx)
+    last = _msg("skip")
+    for answer in ["1", "2", "3"]:
+        await on_text(_msg(answer), ctx)
+    await on_text(last, ctx)
+    return last
+
+
+async def test_successful_onboarding_reloads_services(tmp_path: Path) -> None:
+    pdf = tmp_path / "onboarding.pdf"
+    pdf.write_bytes(b"%PDF-1.4")
+    services = _services(_FakeRunner(tmp_path, pdf))
+    reloads: list[int] = []
+    services.reload = lambda: reloads.append(1)
+    last = await _onboard_through_chat(SimpleNamespace(bot_data={"services": services}))
+    assert reloads == [1]
+    assert "/discover" in _replies(last)
+
+
+async def test_failed_onboarding_does_not_reload(tmp_path: Path) -> None:
+    pdf = tmp_path / "onboarding.pdf"
+    pdf.write_bytes(b"%PDF-1.4")
+    runner = _FakeRunner(tmp_path, pdf)
+    runner.run_auto = lambda *a: OnboardOutcome(["nope"], None, True, False)  # type: ignore[method-assign]
+    services = _services(runner)
+    reloads: list[int] = []
+    services.reload = lambda: reloads.append(1)
+    await _onboard_through_chat(SimpleNamespace(bot_data={"services": services}))
+    assert reloads == []
+
+
 async def test_existing_profile_asks_replace_and_cancel_clears(tmp_path: Path) -> None:
     runner = _FakeRunner(tmp_path, tmp_path / "x.pdf", profile_exists=True)
     ctx = SimpleNamespace(bot_data={"services": _services(runner)})

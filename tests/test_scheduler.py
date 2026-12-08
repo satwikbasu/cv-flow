@@ -64,6 +64,15 @@ async def test_scheduled_discover_runs_and_offers_buttons() -> None:
     assert bot.send_message.await_args.kwargs.get("reply_markup") is not None
 
 
+async def test_scheduled_discover_waits_for_onboarding() -> None:
+    calls: list[int] = []
+    services = _services(lambda: calls.append(1))
+    services.ready = False
+    bot = SimpleNamespace(send_message=AsyncMock())
+    await scheduled_discover(services, bot, CHAT)
+    assert calls == []
+
+
 async def test_scheduled_discover_skips_when_a_run_is_already_going() -> None:
     ran: list[str] = []
     services = _services(lambda: ran.append("x"))  # type: ignore[arg-type]

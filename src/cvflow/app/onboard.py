@@ -10,6 +10,7 @@ Facts the résumé can't supply are asked one at a time and never guessed: a
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -226,3 +227,23 @@ async def _run(
     if outcome.pdf_path is not None:
         with outcome.pdf_path.open("rb") as fh:
             await message.reply_document(document=fh, filename=outcome.pdf_path.name)
+    if outcome.ok and services.reload is not None:
+        await _go_live(message, services, services.reload)
+
+
+async def _go_live(message: Any, services: Services, reload: Callable[[], None]) -> None:
+    """Pick up the new profile, resume and config without a restart."""
+    loop = asyncio.get_running_loop()
+    try:
+        await loop.run_in_executor(None, reload)
+    except Exception as exc:  # noqa: BLE001 (a failed reload must reach the user)
+        await message.reply_text(
+            f"⚠️ Your profile is saved, but I couldn't load it: {exc}\n"
+            "Restart the bot with: systemctl --user restart cvflow"
+        )
+        return
+    if services.ready:
+        await message.reply_text(
+            "✅ You're all set. Send /discover to look for jobs now, "
+            "or wait for the daily digest."
+        )
