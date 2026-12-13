@@ -608,8 +608,8 @@ class DiscoveryService:
         scrape_secs = time.monotonic() - t0
         logger.info("stage scrape: %d raw rows in %.1fs", len(rows), scrape_secs)
         progress(f"📡 Scraped {len(rows)} raw postings in {scrape_secs:.0f}s")
-        on_event({"kind": "in", "n": len(rows)})
         normalized = normalize_rows(rows)
+        on_event({"kind": "in", "n": len(normalized)})  # the same post can come up twice
         postings = self._prefilter(normalized, drops, records)
         candidates: list[JobPosting] = []
         for p in postings:
