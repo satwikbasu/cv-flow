@@ -1,83 +1,28 @@
 # Setting up cv-flow
 
-This walks you from a fresh Ubuntu box to a running bot. It takes about ten minutes, most of it
-spent getting a couple of API keys.
+Most people only need the website guides, which have pictures and every step:
 
-## What you need
+- [Install on Windows](https://satwikbasu.github.io/cv-flow/install-windows.html)
+- [Install on Linux](https://satwikbasu.github.io/cv-flow/install-linux.html)
+- [Run it on your own server](https://satwikbasu.github.io/cv-flow/server.html)
+- [Get a free AI key](https://satwikbasu.github.io/cv-flow/ai-key.html)
 
-- An Ubuntu 24.04 machine you control, x86_64 or arm64. A small cloud VM is plenty.
-- A Telegram account.
-- A Groq API key. The free plan is enough for everyday use and needs no card.
+## The short version
 
-## Get your keys first
+1. Download the installer or AppImage from the [latest release](https://github.com/satwikbasu/cv-flow/releases/latest) and run it.
+2. Answer the four setup steps: connect an AI service, add your résumé, wait while your profile is built, check your résumé.
+3. Press Find jobs.
 
-Three values, so have them ready before you run the installer.
-
-**A Telegram bot token.** Open Telegram, message [@BotFather](https://t.me/BotFather), send
-`/newbot`, and follow the prompts. It hands you a token that looks like `12345:AbCdEf...`. That is
-your bot.
-
-**Your numeric Telegram user id.** Message [@userinfobot](https://t.me/userinfobot) and it replies
-with your id, a number like `87654321`. The bot will only talk to this id and ignore everyone else.
-
-**A Groq API key.** Sign up at [console.groq.com](https://console.groq.com), open **API Keys**,
-create one, and copy it. The default config uses Groq for both ranking and resume tailoring, so one
-key is all you need to start.
-
-## Run the installer
-
-On the machine:
+## On your own server
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/satwikbasu/cv-flow/main/scripts/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/satwikbasu/cv-flow/main/scripts/bootstrap.sh | bash -s -- --web
 ```
 
-This clones the latest release into `~/cv-flow`, sets up a Python virtual environment, installs the
-Tectonic LaTeX compiler, and then asks you for the three values above. It checks the Groq key
-against the API as you type it, so a wrong paste gets caught right away. When it finishes it runs a
-quick self-check so you can see everything is wired up.
+The app listens on `127.0.0.1:8420` only. Reach it with `ssh -L 8420:127.0.0.1:8420 you@your-server`
+and browse to `http://127.0.0.1:8420`. The first password is printed once; change it with
+`~/cv-flow/.venv/bin/cvflow serve --set-password`. Do not expose the port to the internet.
 
-The installer also registers a systemd user service, enables it and starts it. Until you have
-onboarded, the bot runs in setup mode: it answers `/onboard` and `/help` and nothing else. It turns
-on lingering so the service can keep running after you log out and across reboots.
+## From source
 
-If you are scripting the install or have no terminal to type into, pass `--non-interactive` and set
-`CVFLOW_BOT_TOKEN` and `CVFLOW_LLM_KEY` in the environment. Pass `--no-services` to skip the
-systemd setup.
-
-## Onboard yourself
-
-The bot needs to know who you are before it can rank jobs or tailor a resume. The easy way is to
-do it over Telegram: the bot is already running, so message it `/onboard` and attach your resume as
-a PDF or DOCX. It reads your resume, builds the profile and a compile-ready LaTeX master resume,
-and asks you to confirm a few details. When it finishes, the bot picks up the new profile on its
-own; there is nothing to restart.
-Remember that a scanned PDF (an image of a page) has no text to read, so export a text-based file.
-
-You can also do it from the command line without the bot running:
-
-```bash
-cd ~/cv-flow && .venv/bin/cvflow onboard path/to/your-resume.pdf
-```
-
-If you would rather fill things in by hand, the files under `profile/` and `resume/master.tex` are
-yours to edit directly. `src/cvflow/data/config.example.yaml` documents every setting in `config.yaml`.
-
-## Check it over and run
-
-Run the self-check any time to confirm the config, profile, and resume all hold together:
-
-```bash
-cd ~/cv-flow && .venv/bin/python -m cvflow.checkup
-```
-
-The installer already started the bot. To manage it:
-
-```bash
-systemctl --user restart cvflow.service    # restart after a config change
-systemctl --user status cvflow.service     # is it running
-journalctl --user -u cvflow.service -f      # watch the logs
-```
-
-Send your bot `/help` on Telegram and you are set. Day-to-day use is covered in
-[usage.md](usage.md).
+See [CONTRIBUTING.md](../CONTRIBUTING.md). For the Telegram bot, see [telegram-bot.md](telegram-bot.md).

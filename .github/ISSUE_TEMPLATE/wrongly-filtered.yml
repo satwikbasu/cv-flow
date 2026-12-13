@@ -1,0 +1,15 @@
+name: A job was wrongly filtered
+description: A real job was dropped or marked as a scam
+labels: [filter]
+body:
+  - type: input
+    id: job
+    attributes: {label: Link to the job post}
+    validations: {required: true}
+  - type: input
+    id: reason
+    attributes: {label: The reason cv-flow showed, description: "From the Filtered out list or the flag on the card"}
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes: {label: Why you think the job is real}

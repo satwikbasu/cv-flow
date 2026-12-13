@@ -1,0 +1,20 @@
+name: Add a company board
+description: A company career page that cv-flow should read
+labels: [sources]
+body:
+  - type: input
+    id: company
+    attributes: {label: Company name}
+    validations: {required: true}
+  - type: input
+    id: url
+    attributes: {label: Career page address, description: "For example boards.greenhouse.io/name, jobs.lever.co/name or jobs.ashbyhq.com/name"}
+    validations: {required: true}
+  - type: dropdown
+    id: system
+    attributes:
+      label: Hiring system
+      options: [Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Not sure]
+  - type: textarea
+    id: india
+    attributes: {label: "Does it hire in India, or remote from India?"}
