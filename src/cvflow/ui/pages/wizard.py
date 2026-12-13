@@ -360,6 +360,9 @@ def _start(app: App, d: Data) -> None:
     if answers is None:
         _go(app, d, 3)
         return
+    if not app.state.begin_work():
+        app.toast(app.state.BUSY)
+        return
     d.running, d.stage, d.error, d.pdf, d.notes = True, 0, None, None, []
 
     def note(line: str) -> None:
@@ -387,6 +390,7 @@ def _start(app: App, d: Data) -> None:
 
     def done(result: Any) -> None:
         outcome, pdf = result
+        app.state.end_work()
         d.running = False
         if pdf is None:
             lines = words.review_items(outcome.report)
@@ -396,6 +400,7 @@ def _start(app: App, d: Data) -> None:
         app.refresh()
 
     def failed(exc: Exception) -> None:
+        app.state.end_work()
         d.running = False
         d.error = f"Something went wrong: {str(exc)[:200]}"
         app.refresh()

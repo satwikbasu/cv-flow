@@ -115,3 +115,25 @@ def test_the_diff_for_a_tailored_resume_is_kept(state):
 
 
 _ = (DemoEngine, DiscoverOutcome)
+
+
+def test_one_job_at_a_time_and_the_lock_survives_reload(state):
+    assert state.begin_work()
+    assert not state.begin_work()  # a second attempt is refused
+    state.reload()
+    assert not state.begin_work()
+    state.end_work()
+    assert state.begin_work()
+    state.end_work()
+
+
+def test_reload_closes_the_old_store_only_when_idle(state):
+    closed: list[int] = []
+    state.engine = SimpleNamespace(store=SimpleNamespace(close=lambda: closed.append(1)))
+    state.tailoring.add("j")
+    state.reload()
+    assert closed == []
+    state.engine = SimpleNamespace(store=SimpleNamespace(close=lambda: closed.append(1)))
+    state.tailoring.clear()
+    state.reload()
+    assert closed == [1]

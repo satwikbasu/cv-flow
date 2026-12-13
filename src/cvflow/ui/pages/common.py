@@ -97,6 +97,9 @@ def tailor_job(app: App, job: Any) -> None:
         return
     if job.job_id in state.tailoring:
         return
+    if not state.begin_work():
+        app.toast(state.BUSY)
+        return
     state.tailoring.add(job.job_id)
     state.changed()
 
@@ -106,12 +109,14 @@ def tailor_job(app: App, job: Any) -> None:
     def done(result: dict[str, str]) -> None:
         state.save_diff(job.job_id, result.get("diff", ""))
         state.tailoring.discard(job.job_id)
+        state.end_work()
         app.toast("Your résumé is ready.")
         state.changed()
         app.refresh()
 
     def failed(exc: Exception) -> None:
         state.tailoring.discard(job.job_id)
+        state.end_work()
         reason = str(exc) if isinstance(exc, LimitReached) else (
             f"The résumé could not be made: {str(exc)[:200]}")
         app.toast(reason)

@@ -260,19 +260,31 @@ def _start_over(app: App) -> None:
             box.set_error("Type start over exactly, or press Cancel.")
             return
         app.page.pop_dialog()
-        app.engine.store.close()
-        for name in ("data", "profile", "resume"):
-            shutil.rmtree(app.home / name, ignore_errors=True)
-        for name in ("last_run.json",):
-            (app.home / name).unlink(missing_ok=True)
-        app.state.reload()
+        if not app.state.begin_work():
+            app.toast(app.state.BUSY)
+            return
+        try:
+            app.engine.store.close()
+            for name in ("data", "profile", "resume"):
+                shutil.rmtree(app.home / name, ignore_errors=True)
+            (app.home / "last_run.json").unlink(missing_ok=True)
+            left = [n for n in ("data", "profile", "resume") if (app.home / n).exists()]
+            app.state.reload()
+        finally:
+            app.state.end_work()
+        if left:
+            app.toast(f"Not everything was deleted. Close anything that uses {', '.join(left)} "
+                      f"in {app.home} and delete it yourself.")
+            app.refresh()
+            return
         app.wizard = None
         app.go("setup")
 
     dlg = ft.AlertDialog(
         modal=True, title=kit.heading("Start over?", F.CARD_TITLE),
         content=ft.Column([kit.body("This deletes your profile, your résumés, your jobs and "
-                                    "your history. Your AI key and your licence are kept."),
+                                    "your history. Your AI key, licence, search settings and logs are kept; "
+                                    "delete the folder to remove everything."),
                            box.control], tight=True, width=420, spacing=S.MD),
         actions=[kit.quiet_button("Cancel", lambda _e: app.page.pop_dialog(), color=C.MUTED),
                  kit.primary_button("Delete and start over", go)])

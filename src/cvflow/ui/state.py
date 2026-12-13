@@ -103,6 +103,8 @@ class State:
         self.tailoring: set[str] = set()
         self._listeners: set[Callable[[], None]] = set()
         self._lock = threading.RLock()
+        self._work = threading.Lock()  # onboarding, tailoring and start over: one at a time
+        self._config_lock = threading.RLock()  # created once, so reload() keeps them
         self._stop = threading.Event()
         self.reload()
 
@@ -114,11 +116,23 @@ class State:
         for key in (config.llm.distillation.api_key, config.llm.tailoring.api_key):
             if len(key) >= 8 and key not in self.secrets:
                 self.secrets.append(key)
+        old = getattr(self, "engine", None)
         self.ext = extensions.load(self.home)
         self._licence_ok = self._saved_licence_ok()
         limits = self.ext.limits if self.ext else FREE
         self.engine = self._build(config, self.config_path, limits=limits)
+        if old is not None and not self.search.running and not self.tailoring:
+            old.store.close()
         self.changed()
+
+    BUSY = "Something else is still running. Wait for it to finish, then try again."
+
+    def begin_work(self) -> bool:
+        """Take the one lock for onboarding, tailoring and start over. False if it is taken."""
+        return self._work.acquire(blocking=False)
+
+    def end_work(self) -> None:
+        self._work.release()
 
     # listeners
 
@@ -253,7 +267,8 @@ class State:
     # settings edits
 
     def change_config(self, changes: dict[str, Any]) -> None:
-        settings.update_config(self.config_path, changes)
-        self.reload()
+        with self._config_lock:
+            settings.update_config(self.config_path, changes)
+            self.reload()
 
 
