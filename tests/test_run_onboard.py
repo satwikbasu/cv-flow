@@ -117,4 +117,19 @@ def test_compile_step_error_is_reported_not_raised(tmp_path: Path) -> None:
     )
     assert out.flagged and not out.ok
     text = "\n".join(out.report)
-    assert "repair broke the resume structure" in text and "profile" in text.lower()
+    assert "repair broke the resume structure" in text
+    assert not (repo / "profile").exists() and not (repo / "resume").exists()
+
+
+def test_failed_compile_puts_the_old_resume_back(tmp_path: Path) -> None:
+    repo = _repo(_mk(tmp_path), config=True)
+    kw = {"backend": FakeBackend(_bundle()), "repo_root": repo, "user_facts": {}}
+    run_onboard([_resume(tmp_path)], compile_repair=lambda *a, **k: OK, **kw)  # type: ignore[arg-type]
+    before = (repo / "resume" / "master.tex").read_text()
+    cfg = (repo / "config.yaml").read_text()
+    out = run_onboard(
+        [_resume(tmp_path)], force=True, compile_repair=lambda *a, **k: CompileOutcome(
+            False, 1, "bad", True), **kw)  # type: ignore[arg-type]
+    assert not out.ok and "previous" in "\n".join(out.report)
+    assert (repo / "resume" / "master.tex").read_text() == before
+    assert (repo / "config.yaml").read_text() == cfg

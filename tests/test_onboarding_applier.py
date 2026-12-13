@@ -211,3 +211,9 @@ def test_section_names_that_collide_after_normalizing_are_rejected(tmp_path: Pat
     data["resume"]["sections"] = {"Skills": "a", "skills": "b", "projects": ""}
     with pytest.raises(OnboardingError, match="same file"):
         apply_bundle(CandidateBundle.model_validate(data), _repo(tmp_path))
+
+
+def test_clean_folder_uses_the_packaged_template_and_config(tmp_path: Path) -> None:
+    res = apply_bundle(_bundle(), tmp_path)
+    assert (res.resume_dir / "master.tex").exists()
+    assert res.staged_config is not None

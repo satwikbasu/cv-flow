@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
+import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -165,6 +166,22 @@ def run_heartbeat(store: ApplicationStore) -> str:
     return f"💓 cv-flow alive: {counts}"
 
 
+def _roll_back(applied: Any, cfg_file: Path, old_cfg: bytes | None) -> str:
+    """Undo an onboarding whose résumé did not compile. Returns one plain sentence."""
+    for live in (applied.profile_dir, applied.resume_dir):
+        shutil.rmtree(live, ignore_errors=True)
+    if applied.backup_dir is not None:
+        for name in ("profile", "resume"):
+            saved = applied.backup_dir / name
+            if saved.exists():
+                shutil.move(str(saved), str(applied.profile_dir.parent / name))
+    if old_cfg is not None and applied.config_written:
+        cfg_file.write_bytes(old_cfg)
+    if applied.backup_dir is None:
+        return "No profile was saved, so you can try again."
+    return "Your previous profile and résumé are still in use."
+
+
 @dataclass(frozen=True)
 class OnboardOutcome:
     report: list[str]
@@ -205,6 +222,8 @@ def run_onboard(
         )
     suspect = unverified_numbers(bundle.resume, [parsed.text, *user_facts.values()])
     notify("applying...")
+    cfg_file = Path(repo_root) / config_path
+    old_cfg = cfg_file.read_bytes() if cfg_file.exists() else None
     try:
         applied = apply_bundle(bundle, repo_root, config_path=config_path, force=force)
     except OnboardingError as exc:
@@ -213,9 +232,13 @@ def run_onboard(
     try:
         outcome = compile_repair(applied.resume_dir, backend, attempts=attempts)
     except OnboardingError as exc:
+        note = _roll_back(applied, cfg_file, old_cfg)
+        return OnboardOutcome([f"The new resume could not be built: {exc}. {note}"],
+                              None, True, False)
+    if not outcome.ok:
+        note = _roll_back(applied, cfg_file, old_cfg)
         return OnboardOutcome(
-            [f"Your profile was written to {applied.profile_dir}, but the resume needs "
-             f"attention: {exc}"],
+            [f"The new resume did not compile, so nothing was changed. {note}"],
             None, True, False,
         )
     kb = KnowledgeBase.load(applied.profile_dir, applied.profile_dir / "form_fields.json")

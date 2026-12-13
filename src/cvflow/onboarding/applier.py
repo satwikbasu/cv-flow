@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+from importlib import resources
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -63,6 +64,11 @@ def _same_shape(current: Any, value: Any) -> bool:
         kinds = {type(x) for x in current}
         return isinstance(value, list) and (not kinds or all(type(x) in kinds for x in value))
     return type(current) is type(value)
+
+
+def _packaged() -> Path:
+    """The copies shipped inside the package, for a folder that has none of its own."""
+    return Path(str(resources.files("cvflow") / "data"))
 
 
 def _write(path: Path, text: str) -> None:
@@ -132,6 +138,8 @@ def _stage_resume(bundle: CandidateBundle, repo_root: Path, root: Path) -> None:
     _check_names("project", list(res.project_blocks))
     template_path = repo_root / "resume.template" / "master.tex"
     if not template_path.exists():
+        template_path = _packaged() / "resume.template" / "master.tex"
+    if not template_path.exists():
         raise OnboardingError(f"resume template not found: {template_path}")
     template = template_path.read_text(encoding="utf-8")
     for marker in ("%__HEADING__", "%__SECTIONS__"):
@@ -199,6 +207,8 @@ def apply_bundle(
         _stage_resume(bundle, repo_root, s_resume)
         _validate(bundle, s_profile, s_resume)
         base = config_path if config_path.exists() else repo_root / "config.example.yaml"
+        if not base.exists():
+            base = _packaged() / "config.example.yaml"
         if not base.exists():
             raise OnboardingError(f"no config to validate against: {base}")
         merged = _read_yaml(base)
