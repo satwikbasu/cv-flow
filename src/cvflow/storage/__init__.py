@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import functools
 import json
+import logging
 import sqlite3
 import threading
 from dataclasses import dataclass
@@ -19,6 +20,8 @@ from typing import Any
 
 from cvflow.analysis import JDAnalysis
 from cvflow.statemachine import IllegalTransition, Status, transition
+
+log = logging.getLogger("cvflow.storage")
 
 __all__ = [
     "Application",
@@ -174,7 +177,19 @@ class ApplicationStore:
         self.lock = threading.RLock()  # add-ons that use ``conn`` hold this too
         self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._conn.executescript(_SCHEMA)
+        try:
+            self._conn.executescript(_SCHEMA)
+        except sqlite3.DatabaseError as exc:
+            if isinstance(exc, sqlite3.OperationalError) or str(db_path) == ":memory:":
+                raise  # locked or no space: the file itself is fine
+            # A damaged file would stop the app from ever opening. Keep it, and start afresh.
+            self._conn.close()
+            aside = Path(f"{db_path}.damaged-{datetime.now():%Y%m%d-%H%M%S}")
+            Path(db_path).replace(aside)
+            log.error("the job history was damaged (%s); kept as %s", exc, aside.name)
+            self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
+            self._conn.row_factory = sqlite3.Row
+            self._conn.executescript(_SCHEMA)
         self._migrate()
         self._conn.commit()
 

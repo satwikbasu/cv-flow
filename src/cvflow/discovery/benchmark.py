@@ -318,10 +318,14 @@ def fit_scores(
         jid = str(entry.get("job_id"))
         if jid not in ids:
             continue
+        try:
+            score = max(0, min(100, round(float(entry.get("fit_score") or 0))))
+        except (TypeError, ValueError, OverflowError):
+            continue  # not a number: treated like a job the model left out
         out[jid] = FitResult(
-            fit_score=int(entry.get("fit_score", 0) or 0),
-            fit_reason=str(entry.get("fit_reason", "")),
-            concerns=[str(c) for c in entry.get("concern_codes", [])],
+            fit_score=score,
+            fit_reason=str(entry.get("fit_reason") or ""),
+            concerns=[str(c) for c in entry.get("concern_codes") or []],
         )
     for jid in ids:  # any job the model omitted still gets a row
         out.setdefault(jid, FitResult(0, "(omitted by ranker)", ["RANKING_DEGRADED"]))

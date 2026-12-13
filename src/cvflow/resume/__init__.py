@@ -19,7 +19,7 @@ import sys
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from cvflow.analysis import JDAnalysis
 
@@ -85,6 +85,7 @@ _SENIORITY_RE = re.compile(
     r"founded|owned)\b"
 )
 # Single words too common to count as a new skill when a job lists them.
+_NAME_IN_TEXT_RE = re.compile(r"(?<=[\w,;)] )[A-Z][\w+#]*")
 _GENERIC_WORDS = frozenset({
     "data", "team", "design", "testing", "software", "systems", "development", "engineering",
     "communication", "api", "apis", "web", "cloud", "analysis", "performance", "security",
@@ -284,6 +285,7 @@ class ResumeTailor:
             + [fact_corpus]
         )
         self._master_numbers = _numbers(corpus)
+        self._fact_corpus = corpus
 
     def plan(self, jd: JDAnalysis, *, feedback: str | None = None) -> TailoringPlan:
         # One LLM call does ordering + project selection + (when rephrase is on) bullet
@@ -308,13 +310,7 @@ class ResumeTailor:
             )
         else:
             prompt = _PLAN_PROMPT.format(**common)
-        raw = self._provider.generate(
-            prompt, temperature=0, json_object=True, max_tokens=_PLAN_MAX_TOKENS
-        )
-        try:
-            d = json.loads(_strip_code_fence(raw))
-        except (ValueError, json.JSONDecodeError) as exc:
-            raise TailoringError(f"unparseable tailoring plan: {exc}") from exc
+        d = self._ask_plan(prompt)
 
         # Never DROP a section, only reorder. Keep the model's order for the sections it
         # listed, then append any it omitted in master order (so nothing is ever lost).
@@ -322,7 +318,7 @@ class ResumeTailor:
         valid_sections = set(master_order)
         order: list[str] = []
         seen_sections: set[str] = set()
-        for s in d.get("section_order", []):
+        for s in d.get("section_order") or []:
             if s in valid_sections and s not in seen_sections:
                 order.append(s)
                 seen_sections.add(s)
@@ -342,7 +338,7 @@ class ResumeTailor:
             pid_set = set(valid_pids)
             picks = []
             seen_pids: set[str] = set()
-            for p in d.get("selected_project_ids", []):
+            for p in d.get("selected_project_ids") or []:
                 if p in pid_set and p not in seen_pids:
                     picks.append(p)
                     seen_pids.add(p)
@@ -355,9 +351,24 @@ class ResumeTailor:
         return TailoringPlan(
             section_order=order,
             selected_project_ids=picks,
-            diff_narration=str(d.get("diff_narration", "")),
+            diff_narration=str(d.get("diff_narration") or ""),
             rephrased=rephrased,
         )
+
+    def _ask_plan(self, prompt: str) -> dict[str, Any]:
+        """The plan as a dict. An unusable answer is asked for once more."""
+        for _ in range(2):
+            raw = self._provider.generate(
+                prompt, temperature=0, json_object=True, max_tokens=_PLAN_MAX_TOKENS
+            )
+            try:
+                d = json.loads(_strip_code_fence(raw))
+            except ValueError:
+                continue
+            if isinstance(d, dict):
+                return d
+        raise TailoringError("unparseable tailoring plan: the AI service sent an answer that "
+                             "could not be used. Try again.")
 
     def _candidate_bullets(self) -> list[str]:
         """Bullets eligible for rewording: experience + every project's (each unless its section
@@ -413,6 +424,12 @@ class ResumeTailor:
         if not _numbers(reword) <= _numbers(original):
             return False
         before, after = original.lower(), reword.lower()
+        # A capitalised word inside the sentence is a name: a tool, a company, a place. One that
+        # is nowhere in the bullet or the profile was made up, whatever the job asked for.
+        known = f"{before} {self._fact_corpus.lower()}"
+        for name in _NAME_IN_TEXT_RE.findall(reword):
+            if not re.search(r"(?<![\w+#])" + re.escape(name.lower()), known):
+                return False
         if set(_SENIORITY_RE.findall(after)) - set(_SENIORITY_RE.findall(before)):
             return False
         for term in getattr(self, "_jd_terms", set()) | getattr(self, "_own_skills", set()):

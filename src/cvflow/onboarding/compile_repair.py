@@ -100,6 +100,9 @@ def compile_with_repair(
                     timeout=_COMPILE_TIMEOUT,
                     creationflags=NO_WINDOW,
                 )
+            except OSError as exc:
+                raise OnboardingError(
+                    f"the PDF tool (tectonic) could not be started: {exc}") from exc
             except subprocess.TimeoutExpired:
                 res = SimpleNamespace(
                     returncode=1, stderr=f"tectonic took longer than {_COMPILE_TIMEOUT}s"

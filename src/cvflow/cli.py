@@ -15,6 +15,7 @@ from typing import Any
 
 import yaml
 
+from cvflow.llm import explain
 from cvflow.runs import run_heartbeat, run_onboard
 
 _USAGE = (
@@ -81,10 +82,13 @@ def _onboard(
         return
     cfg = None
     if backend is None:  # pragma: no cover (real config path; tests inject backend)
-        from cvflow.config import load_config
+        from cvflow.config import ConfigError, load_config
         from cvflow.engine import chat_client, frontier_provider
 
-        cfg = load_config(ns.config)
+        try:
+            cfg = load_config(ns.config)
+        except ConfigError as exc:
+            raise SystemExit(f"Settings problem: {exc}") from exc
         if ns.manual:
             backend = manual_chain(
             lambda _p: None, lambda: Path(ns.reply_in).read_text(encoding="utf-8"),
@@ -166,11 +170,14 @@ def main(
         )
         return
     if services is None:  # pragma: no cover (real config path; tests inject services)
-        from cvflow.config import load_config
+        from cvflow.config import ConfigError, load_config
         from cvflow.engine import NotOnboardedError, build_engine
         from cvflow.plan import UNLIMITED
 
-        engine = build_engine(load_config(config_path), config_path, limits=UNLIMITED)
+        try:
+            engine = build_engine(load_config(config_path), config_path, limits=UNLIMITED)
+        except ConfigError as exc:
+            raise SystemExit(f"Settings problem: {exc}") from exc
         if not engine.ready:
             raise SystemExit(NotOnboardedError.MESSAGE)
         services = engine
@@ -187,7 +194,7 @@ def main(
         try:
             result = services.tailor(args[1])
         except Exception as exc:  # noqa: BLE001 (same as the bot: report it, no traceback)
-            raise SystemExit(f"Tailoring failed: {exc}") from exc
+            raise SystemExit(f"Tailoring failed: {explain(exc)}") from exc
         echo(f"Tailored {result['role']} @ {result['company']}")
         echo(result["diff"])
         echo(f"PDF: {result['pdf_path']}")

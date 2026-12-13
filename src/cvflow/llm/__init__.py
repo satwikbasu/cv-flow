@@ -9,9 +9,12 @@ and retries transient 429/5xx responses with backoff.
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import Callable
 from typing import Any
+
+from pydantic import ValidationError
 
 
 class LLMError(Exception):
@@ -29,6 +32,30 @@ class LLMHTTPError(LLMError):
         super().__init__(message)
         self.status = status
         self.retry_after = retry_after  # seconds the host asked us to wait, if it said
+
+
+class LLMSetupError(LLMError):
+    """The address or key cannot be used at all, so no request was sent."""
+
+
+def explain(exc: BaseException) -> str:
+    """A failed AI call as one plain sentence. Other errors keep their own words."""
+    if isinstance(exc, LLMHTTPError):
+        if exc.status in _AUTH_STATUSES:
+            return "The AI service did not accept the key. Check it in the settings."
+        if exc.status == 429:
+            return "The AI service's usage limit is reached. Try again later."
+        return f"The AI service had a problem (HTTP {exc.status}). Try again in a few minutes."
+    if isinstance(exc, LLMSetupError):
+        return "The AI service address or key does not look right. Check it in the settings."
+    if isinstance(exc, LLMError) and "failed:" in str(exc):
+        return "Could not reach the AI service. Check your internet connection."
+    if isinstance(exc, (LLMError, ValidationError)):
+        return "The AI service sent an answer that could not be used. Try again."
+    return str(exc)
+
+
+_FENCED_RE = re.compile(r"^\s*```[a-zA-Z]*\s*\n(.*?)\n?\s*```\s*$", re.S)
 
 
 _RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
@@ -91,16 +118,17 @@ def _now_seconds() -> float:
 
 
 def _urllib_post(url: str, headers: dict[str, str], body: str) -> str:
+    from http.client import HTTPException
     from urllib.error import HTTPError, URLError
     from urllib.request import Request, urlopen
 
     # Some OpenAI-compatible hosts (e.g. Cerebras behind Cloudflare) reject the default
     # urllib User-Agent with a 403/1010; send a browser-like one.
     headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) cvflow/1.0", **headers}
-    req = Request(url, data=body.encode(), headers=headers, method="POST")  # noqa: S310
     # Free-tier latency can swing past two minutes for a whole-cohort ranking call, so give it
     # room. There is no agent deadline on the scheduled path, and the RPM budget still caps volume.
     try:
+        req = Request(url, data=body.encode(), headers=headers, method="POST")  # noqa: S310
         with urlopen(req, timeout=300) as resp:  # noqa: S310 (https by config)
             if resp.status != 200:
                 raise LLMHTTPError(f"POST {url} -> HTTP {resp.status}", resp.status)
@@ -123,6 +151,10 @@ def _urllib_post(url: str, headers: dict[str, str], body: str) -> str:
         ) from exc
     except URLError as exc:
         raise LLMError(f"POST {url} failed: {exc.reason}") from exc
+    except (HTTPException, OSError) as exc:  # dropped or timed out while answering
+        raise LLMError(f"POST {url} failed: {exc!r}") from exc
+    except ValueError as exc:  # an address or key that cannot be put in a request
+        raise LLMSetupError(f"the AI service address or key is not valid: {exc}") from exc
 
 
 class ChatClient:
@@ -276,7 +308,9 @@ class ChatClient:
                 },
             }
         # No top_p: temperature=0 is already greedy, and Mistral rejects top_p<1 then.
-        return self.generate(
+        raw = self.generate(
             prompt, temperature=0, seed=seed,
             max_tokens=max_output_tokens, response_format=response_format,
         )
+        fenced = _FENCED_RE.match(raw)  # some services wrap JSON in a code block anyway
+        return fenced.group(1) if fenced else raw

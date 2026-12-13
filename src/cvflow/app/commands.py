@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
+from cvflow.llm import explain
 from cvflow.render import render_jobs
 from cvflow.statemachine import IllegalTransition, Status
 from cvflow.storage import ApplicationStore
@@ -213,7 +214,7 @@ async def _do_discover(message: Any, services: Services) -> None:
         try:
             outcome = await loop.run_in_executor(None, services.discover, progress)
         except Exception as exc:  # noqa: BLE001 (a failed run must reach the user)
-            await message.reply_text(f"⚠️ Discovery failed: {exc}")
+            await message.reply_text(f"⚠️ Discovery failed: {explain(exc)}")
             return
     if outcome.ordered_job_ids:
         slots = list(enumerate(outcome.ordered_job_ids, start=1))
@@ -233,7 +234,7 @@ async def _do_tailor(job_id: str, message: Any, services: Services) -> None:
         try:
             result = await loop.run_in_executor(None, services.tailor, job_id)
         except Exception as exc:  # noqa: BLE001 (a failed run must reach the user)
-            await message.reply_text(f"⚠️ Tailoring failed for {label}: {exc}")
+            await message.reply_text(f"⚠️ Tailoring failed for {label}: {explain(exc)}")
             return
         if result.get("unchanged"):
             headline = f"📄 {result['role']} @ {result['company']}"

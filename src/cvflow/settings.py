@@ -14,7 +14,7 @@ from typing import Any
 import yaml
 
 from cvflow.config import load_config
-from cvflow.llm import LLMError, LLMHTTPError, _urllib_post
+from cvflow.llm import LLMError, LLMHTTPError, LLMSetupError, _urllib_post
 
 __all__ = [
     "PRESETS", "Preset", "preference_changes", "provider_changes", "test_key", "update_config"
@@ -85,6 +85,8 @@ def test_key(
         if exc.status == 404:
             return f"That service does not know the model {preset.model}. Pick another one."
         return f"The service answered with an error (HTTP {exc.status}). Try again later."
+    except LLMSetupError:
+        return "That address or key does not look right. Check for extra spaces or letters."
     except LLMError:
         return "Could not reach the service. Check your internet connection."
     except OSError:

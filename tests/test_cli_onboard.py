@@ -121,4 +121,5 @@ def test_tailor_failure_is_a_message_not_a_traceback() -> None:
     )
     with pytest.raises(SystemExit) as e:
         main(["tailor", "linkedin:1"], services=services, echo=lambda _m: None)
-    assert str(e.value) == "Tailoring failed: HTTP 429: tokens per day"
+    assert str(e.value) == (
+        "Tailoring failed: The AI service's usage limit is reached. Try again later.")

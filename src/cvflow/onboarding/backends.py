@@ -10,7 +10,8 @@ from typing import Any, Protocol, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from cvflow.llm import LLMError
+from cvflow.discovery.distill import ROLE_FAMILIES
+from cvflow.llm import LLMError, LLMHTTPError, explain
 from cvflow.onboarding import OnboardingError
 from cvflow.onboarding.bundle import CandidateBundle, CandidateSkills, ResumeBundle
 from cvflow.onboarding.prompt import build_stage2_prompt
@@ -51,11 +52,16 @@ _T = TypeVar("_T", bound=BaseModel)
 
 
 def _structured(client: _Client, prompt: str, model: type[_T]) -> _T:
-    try:
-        raw = client.generate_structured(prompt, schema=model, max_output_tokens=_MAX_OUT)
-        return model.model_validate_json(raw)
-    except (LLMError, ValidationError) as exc:
-        raise OnboardingError(f"{model.__name__} generation failed: {exc}") from exc
+    """One answer in the wanted shape. An unusable answer is asked for once more."""
+    for last in (False, True):
+        try:
+            raw = client.generate_structured(prompt, schema=model, max_output_tokens=_MAX_OUT)
+            return model.model_validate_json(raw)
+        except (LLMError, ValidationError) as exc:
+            log.warning("%s generation failed: %s", model.__name__, exc)
+            if last or isinstance(exc, LLMHTTPError):
+                raise OnboardingError(explain(exc)) from exc
+    raise AssertionError("unreachable")
 
 
 def _parse_files(raw: str) -> dict[str, str]:
@@ -110,6 +116,9 @@ class TwoStageBackend:
     def generate_bundle(self, prompt: str) -> CandidateBundle:
         s1 = _structured(self._s1, prompt + _STAGE1_SCOPE, _Stage1)
         s2 = _structured(self._s2, build_stage2_prompt(s1.model_dump_json(indent=1)), _Stage2)
+        roles = s2.preferences.get("prefer_roles")
+        if isinstance(roles, dict):  # a made-up job family is ignored, not a failed setup
+            s2.preferences["prefer_roles"] = {k: v for k, v in roles.items() if k in ROLE_FAMILIES}
         try:
             return CandidateBundle.model_validate(
                 {
@@ -166,8 +175,8 @@ class BackendChain:
                 return b.generate_bundle(prompt)
             except (OnboardingError, LLMError) as exc:
                 log.warning("onboarding backend %s failed: %s", name, exc)
-                failures.append(f"{name}: {exc}")
-        raise OnboardingError("all generation backends failed: " + "; ".join(failures))
+                failures.append(str(exc))
+        raise OnboardingError(" ".join(dict.fromkeys(failures)) or "no AI service is set up")
 
     def repair(self, prompt: str) -> dict[str, str]:
         if not self._backends:

@@ -60,7 +60,7 @@ def test_single_shot_valid() -> None:
 
 def test_single_shot_invalid_json_and_llm_error() -> None:
     with pytest.raises(OnboardingError):
-        SingleShotBackend(FakeClient(["not json"])).generate_bundle("p")
+        SingleShotBackend(FakeClient(["not json", "still not"])).generate_bundle("p")
     with pytest.raises(OnboardingError):
         SingleShotBackend(FakeClient(LLMError("boom"))).generate_bundle("p")
 
@@ -102,8 +102,8 @@ def test_chain_falls_through_and_lists_all_failures() -> None:
     bad = SingleShotBackend(FakeClient(LLMError("down")))
     assert isinstance(BackendChain([bad, good]).generate_bundle("p"), CandidateBundle)
     with pytest.raises(OnboardingError) as ei:
-        BackendChain([bad, SingleShotBackend(FakeClient(["nope"]))]).generate_bundle("p")
-    assert ei.value.args[0].count("SingleShotBackend") == 2
+        BackendChain([bad, SingleShotBackend(FakeClient(["nope", "nope"]))]).generate_bundle("p")
+    assert "could not be used" in ei.value.args[0]
 
 
 def test_auto_chain_order() -> None:

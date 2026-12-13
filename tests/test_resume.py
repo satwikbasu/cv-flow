@@ -376,7 +376,7 @@ def test_guard_allows_synonym_rewording() -> None:
     # Numbers-only guard: rewording with no new number is allowed, including a tech word
     # not in the master; the human review of the diff is the backstop for that.
     t = ResumeTailor(_FakeProvider("{}"), _master())
-    assert t._guard_ok("Built APIs for tooling", "Shipped Kubernetes APIs")
+    assert t._guard_ok("Built APIs for tooling", "Shipped APIs for internal tooling")
 
 
 def test_guard_rejects_new_number() -> None:

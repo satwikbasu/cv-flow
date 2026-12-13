@@ -40,7 +40,9 @@ def test_failed_reads_and_rejected_keys_do_not_count() -> None:
     assert not counts_as_run(DiscoverOutcome("d", [], 0, dropped=[drop]))
     assert not counts_as_run(DiscoverOutcome("d", ["j"], 0, notices=[LLM_KEY_NOTICE]))
     assert counts_as_run(DiscoverOutcome("d", ["j"], 0, dropped=[drop]))
-    assert counts_as_run(DiscoverOutcome("d", [], 0))
+    assert not counts_as_run(DiscoverOutcome("d", [], 0))  # no post came in at all
+    read = DropRecord("low fit", "a @ b", "fit 5 < 30")
+    assert counts_as_run(DiscoverOutcome("d", [], 0, dropped=[read]))
 
 
 def _engine(monkeypatch: pytest.MonkeyPatch, outcome: DiscoverOutcome, **kw: Any) -> Engine:

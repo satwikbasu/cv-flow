@@ -71,18 +71,24 @@ def _packaged() -> Path:
     return Path(str(resources.files("cvflow") / "data"))
 
 
+# Windows refuses these as file names, with any extension.
+_WINDOWS_RESERVED_RE = re.compile(r"^(con|prn|aux|nul|com\d|lpt\d)$", re.I)
+
+
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
 
 
 def _check_names(kind: str, names: list[str]) -> None:
-    bad = [n for n in names if not _NAME_RE.match(n)]
+    bad = [n for n in names if not _NAME_RE.match(n) or _WINDOWS_RESERVED_RE.match(n)]
     if bad:
         raise OnboardingError(f"unsafe {kind} name(s) (use letters, digits, - and _): {bad}")
 
 
 def _stage_profile(bundle: CandidateBundle, root: Path) -> None:
+    # Before any write: these names come from the model and become file names.
+    _check_names("project", list(bundle.project_docs))
     for key, text in bundle.profile_docs.items():
         _write(root / f"{key}.md", text)
     for slug, text in bundle.project_docs.items():

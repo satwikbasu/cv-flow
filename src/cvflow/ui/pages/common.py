@@ -9,6 +9,7 @@ from typing import Any
 
 import flet as ft
 
+from cvflow.llm import explain
 from cvflow.plan import LimitReached
 from cvflow.statemachine import Status
 from cvflow.ui import kit, words
@@ -118,7 +119,7 @@ def tailor_job(app: App, job: Any) -> None:
         state.tailoring.discard(job.job_id)
         state.end_work()
         reason = str(exc) if isinstance(exc, LimitReached) else (
-            f"The résumé could not be made: {str(exc)[:200]}")
+            f"The résumé could not be made: {explain(exc)[:200]}")
         app.toast(reason)
         state.changed()
 

@@ -188,6 +188,8 @@ def normalize_rows(rows: list[dict[str, Any]]) -> list[JobPosting]:
     seen: set[str] = set()
     by_key: dict[str, int] = {}
     for row in rows:
+        if not isinstance(row, dict):
+            continue
         url = str(row.get("job_url") or row.get("url") or "")
         site = str(row.get("site") or "")
         if not url.lower().startswith(("http://", "https://")):

@@ -127,7 +127,7 @@ def run_tailor(
     """
     app = store.get(job_id)
     if app is None:
-        raise UnknownJob(job_id)
+        raise UnknownJob(f"no such job: {job_id}")
     if app.status not in (Status.DISCOVERED, Status.TAILORED):
         raise IllegalTransition(f"cannot tailor a {app.status.value} job")
     analysis = resolve_tailoring_analysis(

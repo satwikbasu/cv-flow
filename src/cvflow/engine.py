@@ -130,8 +130,11 @@ class OnboardRunner:
 
 
 def counts_as_run(outcome: DiscoverOutcome) -> bool:
-    """False when the run could not really search: the key was rejected, or every read failed."""
+    """False when the run could not really search: the key was rejected, every read failed, or no
+    post came in at all (every site was down, or nothing is posted for these words)."""
     if LLM_KEY_NOTICE in outcome.notices:
+        return False
+    if not outcome.ordered_job_ids and not outcome.dropped:
         return False
     all_reads_failed = not outcome.ordered_job_ids and any(
         d.bucket == "distill failed" for d in outcome.dropped
