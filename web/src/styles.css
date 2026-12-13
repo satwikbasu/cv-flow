@@ -126,6 +126,7 @@ img, svg { display: block; flex: none; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; line-height: 1.45; }
 .label { font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); line-height: 1.2; }
+strong.display { white-space: nowrap; }
 .row { display: flex; align-items: center; gap: 10px; }
 .wrap { flex-wrap: wrap; }
 .between { justify-content: space-between; }

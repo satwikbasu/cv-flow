@@ -205,7 +205,7 @@ function Drop({ onFile, busy, file, error }: { onFile: (f: File) => void; busy: 
           <path d="M4 4h24l12 12v34H4zM28 4v12h12" stroke={file ? 'var(--safe)' : 'var(--edge)'} strokeWidth="2" />
           <path d={file ? 'M14 32l6 6 11-12' : 'M22 40V24M15 31l7-7 7 7'} stroke={file ? 'var(--safe)' : 'var(--accent)'} strokeWidth="2.8" />
         </svg>
-        <span className="stack grow"><strong className="cut" style={{ fontSize: 17 }}>{file || 'Drop your résumé, or choose a file'}</strong>
+        <span className="stack grow"><strong className={file ? 'cut' : ''} style={{ fontSize: 17, lineHeight: 1.3 }}>{file || 'Drop your résumé, or choose a file'}</strong>
           <span className={`small ${error ? 'wrong' : 'muted'}`} role={error ? 'alert' : undefined}>{error || (file ? 'Tap to use a different file' : 'PDF, Word or text, up to 5 MB. LinkedIn’s “Save to PDF” works too.')}</span></span>
         <input ref={input} type="file" className="sr" accept=".pdf,.docx,.txt,.md" onChange={(e) => {
           if (e.target.files?.[0]) onFile(e.target.files[0])
