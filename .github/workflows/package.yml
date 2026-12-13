@@ -7,7 +7,7 @@ name: Package
 on:
   workflow_dispatch:
   push:
-    branches: [dev, web-ui]
+    branches: [dev]
     paths:
       - "packaging/**"
       - "pyproject.toml"
