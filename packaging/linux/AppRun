@@ -1,0 +1,4 @@
+#!/bin/sh
+# Entry point of the cv-flow AppImage.
+HERE="$(dirname "$(readlink -f "$0")")"
+exec "$HERE/usr/lib/cv-flow/cv-flow" "$@"

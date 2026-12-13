@@ -14,14 +14,22 @@ log_warn() { printf '%s\n' "$*" >&2; }
 log_err()  { printf '\xe2\x9c\x97 %s\n' "$*" >&2; }    # ballot x
 
 # --- flag parsing ----------------------------------------------------------
-# Sets FLAG_NONINTERACTIVE, FLAG_NO_SERVICES and FLAG_REF. Exported so a
-# standalone shellcheck of this file does not read them as unused.
-export FLAG_NONINTERACTIVE FLAG_NO_SERVICES FLAG_REF
+# Sets FLAG_NONINTERACTIVE, FLAG_NO_SERVICES, FLAG_REF and FLAG_MODE ("", "web"
+# or "telegram"). Exported so a standalone shellcheck of this file does not read
+# them as unused.
+export FLAG_NONINTERACTIVE FLAG_NO_SERVICES FLAG_REF FLAG_MODE
 
 print_usage() {
     cat <<'EOF'
-Usage: scripts/install.sh [--non-interactive] [--no-services] [--ref <git-ref>]
+Usage: scripts/install.sh [--web | --telegram] [--non-interactive] [--no-services]
+                          [--ref <git-ref>]
 
+  --web              install the web app (cvflow serve), reached through an SSH
+                     tunnel. No Telegram or API key questions: setup happens in
+                     the browser.
+  --telegram         install the Telegram bot.
+                     Without either flag the installer asks (the web app is the
+                     default); with --non-interactive it installs the bot.
   --non-interactive  never prompt; take the bot token, LLM key and user id from
                      CVFLOW_BOT_TOKEN / CVFLOW_LLM_KEY / CVFLOW_USER_ID if set,
                      otherwise leave config.yaml with placeholders.
@@ -36,10 +44,16 @@ parse_install_args() {
     FLAG_NONINTERACTIVE=0
     FLAG_NO_SERVICES=0
     FLAG_REF=""
+    FLAG_MODE=""
     while [ $# -gt 0 ]; do
         case "$1" in
             --non-interactive) FLAG_NONINTERACTIVE=1 ;;
             --no-services)     FLAG_NO_SERVICES=1 ;;
+            --web|--telegram)
+                if [ -n "${FLAG_MODE}" ] && [ "${FLAG_MODE}" != "${1#--}" ]; then
+                    log_err "--web and --telegram cannot be used together"; return 2
+                fi
+                FLAG_MODE="${1#--}" ;;
             -h|--help)         print_usage; return 10 ;;
             --ref)
                 if [ $# -lt 2 ]; then
@@ -54,6 +68,24 @@ parse_install_args() {
         esac
         shift
     done
+}
+
+# Decide the install mode: the flag if given, the bot when not interactive,
+# otherwise ask. Prints "web" or "telegram". Returns non-zero without a terminal.
+choose_mode() {
+    local reply attempts=0
+    if [ -n "${FLAG_MODE}" ]; then printf '%s' "${FLAG_MODE}"; return 0; fi
+    if [ "${FLAG_NONINTERACTIVE}" = "1" ]; then printf 'telegram'; return 0; fi
+    while [ "${attempts}" -lt 5 ]; do
+        attempts=$((attempts + 1))
+        reply="$(prompt_line $'How do you want to use cv-flow?\n  1) Web app on this server (recommended)\n  2) Telegram bot\nChoose 1 or 2 [1]: ')" || return 1
+        case "$(trim_value "${reply}")" in
+            ''|1) printf 'web'; return 0 ;;
+            2)    printf 'telegram'; return 0 ;;
+            *)    log_err "type 1 or 2" >/dev/tty ;;
+        esac
+    done
+    return 1
 }
 
 # --- idempotency checks ----------------------------------------------------

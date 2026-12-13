@@ -4,8 +4,14 @@
 # state first and only does the work that is still missing, so a second run
 # converges and exits 0.
 #
-# Usage: scripts/install.sh [--non-interactive] [--no-services] [--ref <git-ref>]
+# Usage: scripts/install.sh [--web | --telegram] [--non-interactive] [--no-services]
+#                           [--ref <git-ref>]
 #
+#   --web              install the web app (cvflow serve on 127.0.0.1:8420, reached
+#                      through an SSH tunnel). No Telegram or API key questions.
+#   --telegram         install the Telegram bot.
+#                      With neither flag the installer asks; with --non-interactive
+#                      it installs the bot, as before.
 #   --non-interactive  never prompt; take the bot token, LLM key and user id
 #                      from CVFLOW_BOT_TOKEN / CVFLOW_LLM_KEY / CVFLOW_USER_ID
 #                      if set, otherwise leave config.yaml with placeholders.
@@ -27,6 +33,10 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 LLM_BASE_URL="https://api.groq.com/openai/v1"
 VENV_DIR="${REPO_ROOT}/.venv"
 LOCAL_BIN="${HOME}/.local/bin"
+MODE="telegram"
+SERVICE_NAME="cvflow"
+WEB_PORT=8420
+SERVICE_CMD="\"${VENV_DIR}/bin/python\" -m cvflow.app"
 
 # tectonic 0.17.0 release assets, pinned by sha256. The musl builds are fully
 # static (no shared-library dependencies) so they run on a bare Ubuntu box.
@@ -46,9 +56,16 @@ main() {
     # directory the installer happened to be launched from.
     cd "${REPO_ROOT}"
 
-    if [ "${FLAG_NONINTERACTIVE}" != "1" ] && ! { : < /dev/tty; } 2>/dev/null; then
-        log_err "no terminal available for prompts; re-run with --non-interactive and set CVFLOW_BOT_TOKEN / CVFLOW_LLM_KEY"
+    # The web install asks nothing, so it works without a terminal.
+    if [ "${FLAG_NONINTERACTIVE}" != "1" ] && [ "${FLAG_MODE}" != "web" ] \
+       && ! { : < /dev/tty; } 2>/dev/null; then
+        log_err "no terminal available for prompts; re-run with --web, or with --non-interactive and set CVFLOW_BOT_TOKEN / CVFLOW_LLM_KEY"
         exit 1
+    fi
+    MODE="$(choose_mode)" || { log_err "could not read your choice; re-run with --web or --telegram"; exit 1; }
+    if [ "${MODE}" = "web" ]; then
+        SERVICE_NAME="cvflow-web"
+        SERVICE_CMD="\"${VENV_DIR}/bin/cvflow\" serve --host 127.0.0.1 --port ${WEB_PORT}"
     fi
 
     if [ -n "${FLAG_REF}" ]; then
@@ -62,6 +79,10 @@ main() {
     if cmd_exists sudo; then sudo -k 2>/dev/null || true; fi
     install_tectonic
     install_python_package
+    if [ "${MODE}" = "web" ]; then
+        web_finish
+        return 0
+    fi
     secure_dirs
     write_config
     if [ "${FLAG_NO_SERVICES}" = "1" ]; then
@@ -83,6 +104,50 @@ main() {
         log "Next step: build your profile from your existing resume with"
     fi
     log "    cd ${REPO_ROOT} && .venv/bin/cvflow onboard path/to/your-resume.pdf"
+}
+
+# Web mode: install the unit, then tell the user how to reach the app.
+web_finish() {
+    local started=""
+    started="$(date '+%Y-%m-%d %H:%M:%S')"
+    if [ "${FLAG_NO_SERVICES}" = "1" ]; then
+        log "Skipping systemd unit (--no-services)."
+    else
+        install_service
+    fi
+    log ""
+    log "Install complete."
+    log ""
+    log "cv-flow is served at http://127.0.0.1:${WEB_PORT} on this server only."
+    log "To open it from your own computer, run this there, then browse to http://127.0.0.1:${WEB_PORT}:"
+    log "    ssh -L ${WEB_PORT}:127.0.0.1:${WEB_PORT} $(id -un)@YOUR-SERVER-ADDRESS"
+    log ""
+    if [ "${FLAG_NO_SERVICES}" = "1" ]; then
+        log "Start it with: ${VENV_DIR}/bin/cvflow serve   (it prints the first password)"
+        return 0
+    fi
+    show_first_password "${started}"
+}
+
+# The server prints the first password once, on its first start. Read it from
+# the unit's output; if it is not there (second run, or no journal access) say
+# how to set one instead of leaving the user stuck.
+show_first_password() {
+    local since="$1" line=""
+    if cmd_exists journalctl && systemctl --user is-active --quiet "${SERVICE_NAME}.service" 2>/dev/null; then
+        for _ in $(seq 1 30); do
+            line="$(journalctl --user -u "${SERVICE_NAME}.service" --since "${since}" -o cat --no-pager 2>/dev/null \
+                | grep -m1 'Your password' || true)"
+            [ -n "${line}" ] && break
+            sleep 1
+        done
+    fi
+    if [ -n "${line}" ]; then
+        log "${line}"
+    else
+        log "No new password was shown (it appears once, on the very first start)."
+        log "Set one with: ${VENV_DIR}/bin/cvflow serve --set-password"
+    fi
 }
 
 checkout_ref() {
@@ -267,7 +332,9 @@ install_python_package() {
     # Always install (a no-op when already satisfied) so a --ref bump that adds
     # a dependency actually pulls it in.
     log "Installing the cvflow package (editable)"
-    "${VENV_DIR}/bin/python" -m pip install --quiet -e "${REPO_ROOT}" -c "${REPO_ROOT}/constraints.txt"
+    local target="${REPO_ROOT}"
+    if [ "${MODE}" = "web" ]; then target="${REPO_ROOT}[app]"; fi
+    "${VENV_DIR}/bin/python" -m pip install --quiet -e "${target}" -c "${REPO_ROOT}/constraints.txt"
     log_ok "cvflow package installed"
 }
 
@@ -402,7 +469,7 @@ prompt_for_user_id() {
 
 install_service() {
     local unit_dir="${HOME}/.config/systemd/user"
-    local unit="${unit_dir}/cvflow.service"
+    local unit="${unit_dir}/${SERVICE_NAME}.service"
     mkdir -p "${unit_dir}"
     local desired
     desired="$(service_unit_text)"
@@ -414,7 +481,7 @@ install_service() {
     fi
 
     if ! cmd_exists systemctl; then
-        log_warn "systemctl not found; start the bot manually with ${VENV_DIR}/bin/python -m cvflow.app"
+        log_warn "systemctl not found; start it manually with ${SERVICE_CMD}"
         return 0
     fi
 
@@ -426,14 +493,14 @@ install_service() {
 
     systemctl --user daemon-reload || log_warn "systemctl --user daemon-reload failed"
 
-    systemctl --user enable cvflow.service \
-        || log_warn "could not enable the user service; run: systemctl --user enable cvflow.service"
+    systemctl --user enable "${SERVICE_NAME}.service" \
+        || log_warn "could not enable the user service; run: systemctl --user enable ${SERVICE_NAME}.service"
     # Start (or restart, on an upgrade) right away. Without a profile the bot
     # runs in setup mode and answers /onboard, so there is nothing to wait for.
-    if systemctl --user restart cvflow.service; then
-        log_ok "started the bot"
+    if systemctl --user restart "${SERVICE_NAME}.service"; then
+        log_ok "started ${SERVICE_NAME}"
     else
-        log_warn "could not start the bot; run: systemctl --user start cvflow.service"
+        log_warn "could not start ${SERVICE_NAME}; run: systemctl --user start ${SERVICE_NAME}.service"
     fi
 
     # Lingering keeps the user manager (and the bot) alive after logout.
@@ -441,24 +508,30 @@ install_service() {
         if loginctl enable-linger "${user}" 2>/dev/null; then
             log_ok "enabled lingering for ${user}"
         else
-            log_warn "lingering is OFF for ${user}; the bot would stop when you log out."
+            log_warn "lingering is OFF for ${user}; cv-flow would stop when you log out."
             log_warn "enable it once with: sudo loginctl enable-linger ${user}"
         fi
     fi
 
-    log "Watch it with: journalctl --user -u cvflow.service -f"
+    log "Watch it with: journalctl --user -u ${SERVICE_NAME}.service -f"
 }
 
 service_unit_text() {
+    local description="cv-flow job digest bot" extra=""
+    if [ "${MODE}" = "web" ]; then
+        description="cv-flow web app"
+        # Unbuffered, so the one-time first password reaches the journal at once.
+        extra="Environment=PYTHONUNBUFFERED=1"$'\n'"NoNewPrivileges=true"$'\n'
+    fi
     cat <<EOF
 [Unit]
-Description=cv-flow job digest bot
+Description=${description}
 
 [Service]
 Type=simple
 WorkingDirectory=${REPO_ROOT}
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart="${VENV_DIR}/bin/python" -m cvflow.app
+${extra}ExecStart=${SERVICE_CMD}
 Restart=always
 RestartSec=10
 

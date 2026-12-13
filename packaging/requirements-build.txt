@@ -1,0 +1,3 @@
+# Installed on top of ".[app]" to build the desktop bundle. flet-cli (part of
+# flet[all]) provides the PyInstaller hook that bundles the window client.
+pyinstaller==6.22.3
