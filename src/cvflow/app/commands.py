@@ -28,7 +28,7 @@ from cvflow.statemachine import IllegalTransition, Status
 from cvflow.storage import ApplicationStore
 
 if TYPE_CHECKING:
-    from cvflow.app.main import OnboardRunner
+    from cvflow.engine import OnboardRunner
     from cvflow.runs import DiscoverOutcome
 
 __all__ = [

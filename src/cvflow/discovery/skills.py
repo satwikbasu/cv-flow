@@ -35,7 +35,7 @@ def load_skill_profile(path: str | Path) -> tuple[frozenset[str], dict[str, str]
     p = Path(path)
     if not p.exists():
         return frozenset(), {}
-    data = yaml.safe_load(p.read_text()) or {}
+    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
     skills = frozenset(normalize(s) for s in data.get("skills", []))
     synonyms = {normalize(k): normalize(v) for k, v in (data.get("synonyms") or {}).items()}
     return skills, synonyms

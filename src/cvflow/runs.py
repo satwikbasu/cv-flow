@@ -11,13 +11,14 @@ from __future__ import annotations
 import dataclasses
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
 from cvflow.analysis import resolve_tailoring_analysis
 from cvflow.digest_summary import summarize_drops, write_discover_log
+from cvflow.discovery import DropRecord
 from cvflow.knowledge import KnowledgeBase
 from cvflow.llm import LLMError
 from cvflow.onboarding import OnboardingError
@@ -48,6 +49,8 @@ class DiscoverOutcome:
     digest: str
     ordered_job_ids: list[str]
     expired: int
+    notices: list[str] = field(default_factory=list)  # e.g. a rejected key, a blocked board
+    dropped: list[DropRecord] = field(default_factory=list)  # what the filters removed, and why
 
 
 def run_discover(
@@ -96,7 +99,13 @@ def run_discover(
         if log_path is not None:
             msg += f"\n📄 Full breakdown: {log_path}"
         notify(msg)
-    return DiscoverOutcome(digest=digest, ordered_job_ids=ordered, expired=expired)
+    return DiscoverOutcome(
+        digest=digest,
+        ordered_job_ids=ordered,
+        expired=expired,
+        notices=list(result.get("_notices", [])),
+        dropped=list(result.get("_drop_records", [])),
+    )
 
 
 def run_tailor(

@@ -274,6 +274,7 @@ class DiscoveryService:
         candidate_skills: frozenset[str] = frozenset(),
         skill_synonyms: dict[str, str] | None = None,
         max_missing_skill_ratio: float = 0.5,
+        max_total: int | None = None,
     ) -> None:
         self._store = store
         self._search_fn = search_fn
@@ -289,7 +290,8 @@ class DiscoveryService:
         # so the digest can say "Naukri was unreachable today". Split it out and fetch it dedicated.
         self._naukri_search_fn = naukri_search_fn
         self._naukri_enabled = "naukri" in sites
-        self._jobspy_sites = [s for s in sites if s != "naukri"]
+        # "feeds" is the company-feed adapter, not a JobSpy board.
+        self._jobspy_sites = [s for s in sites if s not in ("naukri", "feeds")]
         self._results_wanted_per_site = results_wanted_per_site
         self._hours_old = hours_old
         self._throttle_seconds = throttle_seconds
@@ -313,6 +315,7 @@ class DiscoveryService:
         self._candidate_skills = candidate_skills
         self._skill_synonyms = skill_synonyms or {}
         self._max_missing_skill_ratio = max_missing_skill_ratio
+        self._max_total = max_total
         # Per-source health, recomputed each run (see _gather_rows / _source_notices).
         self._naukri_attempted = False
         self._naukri_reached = False
@@ -601,6 +604,15 @@ class DiscoveryService:
             "M": self._rank_cohort("M", m_cruxes, by_id, drops, records),
             "N": self._rank_cohort("N", n_cruxes, by_id, drops, records),
         }
+        if self._max_total is not None:
+            everyone = sorted(
+                result["M"] + result["N"], key=lambda b: (b.fit_score, b.benchmark), reverse=True
+            )
+            keep = {b.posting.job_id for b in everyone[: self._max_total]}
+            if len(everyone) > len(keep):
+                progress(f"✂️ Showing the best {len(keep)} of {len(everyone)} ranked jobs")
+            for name in ("M", "N"):
+                result[name] = [b for b in result[name] if b.posting.job_id in keep]
         for cohort in (result["M"], result["N"]):
             for bj in cohort:
                 p = bj.posting

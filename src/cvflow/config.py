@@ -129,7 +129,7 @@ class OnboardingConfig:
 
 @dataclass(frozen=True)
 class Config:
-    telegram: TelegramConfig
+    telegram: TelegramConfig | None  # only the Telegram bot needs it
     schedule: ScheduleConfig
     discovery: DiscoveryConfig
     preferences: PreferencesConfig
@@ -288,7 +288,7 @@ def load_config(path: str | Path) -> Config:
     """
     path = Path(path)
     try:
-        raw = path.read_text()
+        raw = path.read_text(encoding="utf-8")
     except FileNotFoundError as exc:
         raise ConfigError(f"config file not found: {path}") from exc
     try:
@@ -298,7 +298,7 @@ def load_config(path: str | Path) -> Config:
     if not isinstance(data, dict):
         raise ConfigError("config root must be a mapping")
 
-    tg = _section(data, "telegram", "")
+    tg = _section(data, "telegram", "") if data.get("telegram") is not None else None
     sch = _section(data, "schedule", "")
     disc = _section(data, "discovery", "")
     pref = _section(data, "preferences", "")
@@ -321,7 +321,7 @@ def load_config(path: str | Path) -> Config:
         )
 
     return Config(
-        telegram=TelegramConfig(
+        telegram=None if tg is None else TelegramConfig(
             bot_token=_get_str(tg, "bot_token", "telegram.").strip(),
             authorized_user_id=_get_int(tg, "authorized_user_id", "telegram."),
         ),

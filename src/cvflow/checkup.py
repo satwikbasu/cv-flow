@@ -70,7 +70,9 @@ def run_checkup(
         return 1
     ok(f"Config loads ({at(config_path)})")
 
-    if cfg.telegram.authorized_user_id == 0:
+    if cfg.telegram is None:
+        echo("  INFO no telegram section (the desktop and web app do not need one)")
+    elif cfg.telegram.authorized_user_id == 0:
         bad("Telegram authorized_user_id is 0; set it to your numeric id or the bot ignores you")
     else:
         ok(f"Telegram authorized_user_id set ({cfg.telegram.authorized_user_id})")

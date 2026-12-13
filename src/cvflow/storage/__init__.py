@@ -107,6 +107,12 @@ CREATE TABLE IF NOT EXISTS job_cruxes (
     distilled_at  TEXT NOT NULL,
     crux_version  TEXT
 );
+CREATE TABLE IF NOT EXISTS usage_log (
+    kind TEXT NOT NULL,
+    day  TEXT NOT NULL,
+    n    INTEGER NOT NULL,
+    PRIMARY KEY (kind, day)
+);
 """
 
 # Columns added to ``applications`` after the first release; added idempotently on open so a DB
@@ -146,6 +152,20 @@ class ApplicationStore:
         for col, col_type in _ADDED_COLUMNS.items():
             if col not in existing:
                 self._conn.execute(f"ALTER TABLE applications ADD COLUMN {col} {col_type}")
+
+    def usage_count(self, kind: str, day: str) -> int:
+        row = self._conn.execute(
+            "SELECT n FROM usage_log WHERE kind = ? AND day = ?", (kind, day)
+        ).fetchone()
+        return int(row["n"]) if row else 0
+
+    def usage_add(self, kind: str, day: str) -> None:
+        self._conn.execute(
+            "INSERT INTO usage_log (kind, day, n) VALUES (?, ?, 1) "
+            "ON CONFLICT (kind, day) DO UPDATE SET n = n + 1",
+            (kind, day),
+        )
+        self._conn.commit()
 
     def _row_to_app(self, row: sqlite3.Row) -> Application:
         return Application(
@@ -373,7 +393,7 @@ class FormFields:
 
     @classmethod
     def load(cls, path: str | Path) -> FormFields:
-        raw = json.loads(Path(path).read_text())
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
         values = {k: v for k, v in raw.items() if k != "_comment"}
         return cls(values=values)
 
