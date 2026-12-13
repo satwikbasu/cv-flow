@@ -79,7 +79,8 @@ def build(app: App) -> ft.Control:
                 kit.secondary_button("What changed", lambda _e, j=job: common.open_notes(app, j)),
             ], spacing=S.MD, wrap=True, run_spacing=S.SM), margin=ft.Margin.only(top=S.SM)),
         ], spacing=S.XS, tight=True)))
-    return ft.Column(blocks, spacing=S.LG, tight=True)
+    return ft.Column(blocks, spacing=S.LG, tight=True,
+                     horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
 
 _ = datetime

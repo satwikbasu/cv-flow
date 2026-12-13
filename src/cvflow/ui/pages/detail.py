@@ -52,18 +52,30 @@ def _company_site(job: Any) -> bool:
         return False
 
 
+def _para(line: str, style: ft.TextStyle) -> ft.Control:
+    """A heading when the line is short and has no full stop, else a paragraph."""
+    if len(line) <= 48 and not line.endswith((".", ",", ";", ":")):
+        return ft.Container(kit.text(line, weight="semi", selectable=True),
+                            margin=ft.Margin.only(top=S.SM))
+    return kit.body(line, selectable=True, style=style)
+
+
 def build(app: App, job_id: str = "") -> Any:
     """The job detail page. Returns the page and a sticky action bar."""
     job = app.engine.store.get(job_id)
     if job is None:
         return kit.empty_state("That job is no longer here", "It may have been removed.",
                                kit.secondary_button("Back to jobs", lambda _e: app.go("jobs")))
-    back = ft.Row([kit.quiet_button("Jobs", lambda _e: app.go("jobs"), icon_=ft.Icons.ARROW_BACK,
-                                    color=C.MUTED)])
+    back = ft.Container(
+        kit.quiet_button("Jobs", lambda _e: app.go("jobs"), icon_=ft.Icons.ARROW_BACK,
+                         color=C.MUTED, compact=True),
+        margin=ft.Margin.only(left=-S.SM))
     head = ft.Row(
         [ft.Column([kit.heading(job.role, F.TITLE), kit.body(common.job_meta(job), color=C.MUTED),
-                    kit.text(words.pay_text(job.ctc_lpa), weight="medium" if job.ctc_lpa
-                             else "regular", color=C.INK if job.ctc_lpa else C.MUTED)],
+                    ft.Container(kit.text(words.pay_text(job.ctc_lpa),
+                                          weight="medium" if job.ctc_lpa else "regular",
+                                          color=C.INK if job.ctc_lpa else C.MUTED),
+                                 margin=ft.Margin.only(top=S.XS))],
                    spacing=S.XS, expand=True),
          kit.fit_meter(job.fit_score)],
         vertical_alignment=ft.CrossAxisAlignment.START, spacing=S.LG,
@@ -93,7 +105,7 @@ def build(app: App, job_id: str = "") -> Any:
     lh = ft.TextStyle(height=1.55)
     blocks.append(kit.section(
         "The job post",
-        *[kit.body(p, selectable=True, style=lh) for p in paras]
+        *[_para(p, lh) for p in paras]
         if paras else [kit.body("The text of this post was not saved. Open the post to read it.",
                                 color=C.MUTED)],
     ))

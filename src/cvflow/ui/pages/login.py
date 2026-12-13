@@ -41,7 +41,7 @@ def build(app: App) -> ft.Control:
                              semantics_label="cv-flow"), kit.heading("cv-flow", 24)],
                    spacing=S.MD),
             kit.body("Enter the password for this server.", color=C.MUTED),
-            pw.control, msg, kit.primary_button("Log in", enter, expand=True),
+            pw.control, msg, ft.Row([kit.primary_button("Log in", enter, expand=True)]),
         ], spacing=S.LG, tight=True),
         width=400, padding=S.XXL, bgcolor=C.SURFACE, border_radius=R.CARD,
         border=ft.Border.all(1, C.LINE),

@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import logging
 import socket
-import sys
 from collections.abc import Callable
 from importlib import resources
 from pathlib import Path

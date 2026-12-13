@@ -54,7 +54,8 @@ def _card(app: App, job: Any) -> ft.Control:
     if flags:
         lines.append(ft.Column(flags, spacing=S.XS))
     lines.append(ft.Container(common.job_actions(app, job), margin=ft.Margin.only(top=S.XS)))
-    return kit.card(ft.Column(lines, spacing=S.SM + 2, tight=True), padding=S.XL - 4)
+    return kit.card(ft.Column(lines, spacing=S.SM + 2, tight=True),
+                    padding=S.XL - 4 if app.wide else S.LG)
 
 
 def _groups(app: App, jobs: list[Any]) -> list[tuple[str, list[Any]]]:

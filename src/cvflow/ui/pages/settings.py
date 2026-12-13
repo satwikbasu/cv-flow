@@ -247,8 +247,7 @@ def _looks(app: App) -> ft.Control:
 
 
 def _plan(app: App) -> ft.Control:
-    name = app.ext.name if app.ext else "Free"
-    return _card("Plan", kit.body(f"You are on {name}. {app.plan_text()}"),
+    return _card("Plan", kit.body(app.plan_text()),
                  ft.Row([kit.secondary_button("See Pro" if app.ext is None else "Your plan",
                                               lambda _e: app.go("pro"))]))
 
@@ -303,7 +302,7 @@ def _about(app: App) -> ft.Control:
         kit.small("Free software under the AGPL-3.0 licence. Never applies for you, never "
                   "invents facts."),
         ft.Row([kit.quiet_button("GitHub", url="https://github.com/satwikbasu/cv-flow",
-                                 icon_=ft.Icons.OPEN_IN_NEW)]),
+                                 icon_=ft.Icons.OPEN_IN_NEW, compact=True)]),
     )
 
 
@@ -311,7 +310,8 @@ def build(app: App) -> ft.Control:
     """The Settings page."""
     parts = [_look_for(app), _where(app), _ai(app), _daily(app), _looks(app), _plan(app),
              _data(app), _about(app)]
-    return ft.Column([kit.page_title("Settings"), *parts], spacing=S.LG, tight=True)
+    return ft.Column([kit.page_title("Settings"), *parts], spacing=S.LG, tight=True,
+                     horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
 
 _ = common

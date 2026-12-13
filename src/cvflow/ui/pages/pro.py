@@ -133,7 +133,8 @@ def build(app: App) -> ft.Control:
         kit.card(ft.Column([kit.heading("₹499", F.SECTION), kit.small("For 3 months")],
                            spacing=2, tight=True), padding=S.LG),
     ], spacing=S.MD, wrap=True)
-    perks: list[ft.Control] = [ft.Row([kit.icon(ft.Icons.CHECK, 20, C.TEAL), kit.body(p, expand=True)],
+    perks: list[ft.Control] = [
+        ft.Row([kit.icon(ft.Icons.CHECK, 20, C.TEAL), kit.body(p, expand=True)],
                     spacing=S.MD, vertical_alignment=ft.CrossAxisAlignment.START) for p in _PERKS]
     blocks += [
         kit.body("The free version is complete. Pro lifts its daily limits and adds tools for "

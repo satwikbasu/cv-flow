@@ -86,7 +86,7 @@ def _button_style(
         overlay_color={ft.ControlState.HOVERED: hover or ft.Colors.with_opacity(0.06, fg),
                        ft.ControlState.FOCUSED: ft.Colors.with_opacity(0.12, fg),
                        ft.ControlState.PRESSED: ft.Colors.with_opacity(0.12, fg)},
-        padding=ft.Padding.symmetric(horizontal=S.LG + 4, vertical=S.MD),
+        padding=ft.Padding.symmetric(horizontal=S.LG, vertical=S.MD),
         text_style=ft.TextStyle(font_family=F.BODY_SEMI, size=F.TEXT),
     )
 
@@ -120,11 +120,15 @@ def secondary_button(
 def quiet_button(
     label_: str, on_click: Callable[..., Any] | None = None, *, icon_: Any = None,
     color: str = C.TEAL, url: str | None = None, disabled: bool = False,
+    compact: bool = False,
 ) -> ft.TextButton:
-    """A text-only action."""
+    """A text-only action. ``compact`` removes the side padding so the text lines up."""
+    style = _button_style(None, color)
+    if compact:
+        style.padding = ft.Padding.symmetric(horizontal=S.XS, vertical=S.MD)
     return ft.TextButton(
         content=label_, icon=icon_, on_click=on_click, url=url, height=MIN_TARGET,
-        disabled=disabled, style=_button_style(None, color),
+        disabled=disabled, style=style,
     )
 
 
@@ -249,7 +253,8 @@ class Field:
             value=value, hint_text=hint or None, password=password,
             can_reveal_password=password, multiline=multiline, min_lines=3 if multiline else None,
             max_lines=6 if multiline else 1, on_submit=on_submit, on_change=self._changed,
-            keyboard_type=keyboard or ft.KeyboardType.TEXT, border_radius=R.CONTROL, border_color=C.LINE_STRONG,
+            keyboard_type=keyboard or ft.KeyboardType.TEXT, border_radius=R.CONTROL,
+            border_color=C.LINE_STRONG,
             focused_border_color=C.TEAL, focused_border_width=2, bgcolor=C.SURFACE, filled=True,
             focused_bgcolor=C.SURFACE,
             text_style=ft.TextStyle(font_family=F.BODY, size=F.TEXT, color=C.INK),

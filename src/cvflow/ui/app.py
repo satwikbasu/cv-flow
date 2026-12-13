@@ -404,7 +404,7 @@ class App:
 
     def _plan_box(self) -> ft.Control:
         link = kit.quiet_button("See Pro" if self.ext is None else "Your plan",
-                                lambda _e: self.go("pro"))
+                                lambda _e: self.go("pro"), compact=True)
         return ft.Container(
             ft.Column([kit.small(self.plan_text()), link], spacing=0, tight=True,
                       horizontal_alignment=ft.CrossAxisAlignment.START),

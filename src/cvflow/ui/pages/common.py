@@ -149,7 +149,7 @@ def job_actions(app: App, job: Any, *, detail: bool = False) -> ft.Control:
             items += list(app.ext.job_actions(app, job))
         except Exception:  # noqa: BLE001 (a broken add-on must not break the page)
             log.exception("add-on job actions failed")
-    return ft.Row(items, spacing=S.MD, run_spacing=S.SM, wrap=True,
+    return ft.Row(items, spacing=S.MD if app.wide else S.SM, run_spacing=S.SM, wrap=True,
                   vertical_alignment=ft.CrossAxisAlignment.CENTER)
 
 
