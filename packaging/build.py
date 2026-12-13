@@ -4,9 +4,8 @@
     python packaging/build.py --print-version
 
 Run it in a venv that has ``pip install ".[app]" -r packaging/requirements-build.txt``.
-Flet's own PyInstaller hook (flet_cli.__pyinstaller) adds the window client to the
-bundle, so the first start needs no download. This script adds what Flet does not:
-the icon, version info, the data files and a pinned Tectonic under ``bin/``.
+The pages are already built (``src/cvflow/ui/static``). This script adds the icon, version
+info, the data files and a pinned Tectonic under ``bin/``, so the first start downloads nothing.
 """
 
 import argparse
@@ -52,7 +51,7 @@ TECTONIC = {
 
 EXCLUDES = [
     "pytest", "_pytest", "pytest_asyncio", "coverage", "tkinter", "matplotlib", "IPython",
-    "scipy", "PIL.ImageTk", "flet_web", "setuptools", "pip", "wheel", "ruff", "mypy",
+    "scipy", "PIL.ImageTk", "setuptools", "pip", "wheel", "ruff", "mypy",
 ]
 
 
@@ -130,7 +129,7 @@ def pyinstaller_args(version: str, work: Path, dist: Path) -> list[str]:
         "--paths", str(ROOT / "src"),
         # The app loads its Pro add-on from a folder, so keep whole packages.
         "--collect-submodules", "cvflow", "--collect-data", "cvflow",
-        "--collect-submodules", "flet", "--collect-data", "flet",
+        "--collect-submodules", "uvicorn",
         "--collect-all", "jobspy",
         "--collect-data", "certifi", "--collect-data", "docx",
         "--add-data", f"{icon}{sep}assets/brand",

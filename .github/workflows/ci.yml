@@ -64,26 +64,33 @@ jobs:
           Add-Content $env:GITHUB_PATH $dir
       - run: pytest -q
 
+  web:
+    # The built pages are committed, so they must match their source.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: npm ci --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: The committed pages are up to date
+        run: git add -A .. && git diff --cached --stat --exit-code
+
   ui:
-    # Browser tests of the web app. Skips cleanly while tests/ui does not exist.
+    # Browser tests of the app.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Look for UI tests
-        id: has
-        run: |
-          if [ -d tests/ui ]; then echo "found=true" >> "$GITHUB_OUTPUT"; else echo "No tests/ui folder; skipping."; fi
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        if: steps.has.outputs.found == 'true'
         with:
           python-version: "3.12"
       - name: Install package and Chromium
-        if: steps.has.outputs.found == 'true'
         run: |
           pip install -e ".[dev,app]" playwright -c constraints.txt
           playwright install --with-deps chromium
       - name: Run UI tests
-        if: steps.has.outputs.found == 'true'
         run: pytest -q tests/ui
 
   shellcheck:

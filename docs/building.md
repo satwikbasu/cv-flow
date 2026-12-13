@@ -1,8 +1,22 @@
 # Building the app
 
-The desktop app is a PyInstaller bundle named `cv-flow`: one folder with the app, the Flet
-window client and a pinned Tectonic (`bin/`), so the first start downloads nothing.
+The desktop app is a PyInstaller bundle named `cv-flow`: one folder with the app, its
+pages and a pinned Tectonic (`bin/`), so the first start downloads nothing.
 Windows (x64) and Linux (x86_64) are built; a bundle only runs on the system it was built on.
+
+The pages are written in TypeScript in `web/` and built into `src/cvflow/ui/static/`. The built
+files are committed, so nobody needs Node to install or package cv-flow. After a change in `web/`:
+
+```bash
+cd web && npm ci && npm test && npm run build       # then commit src/cvflow/ui/static too
+```
+
+CI builds them again and fails when the committed files are out of date. To work on the pages, run
+the demo app (`PYTHONPATH=src:. python -m tests.ui.demo --ready`, password `demo-password`) and
+`npm run dev` next to it.
+
+On Windows the app opens its own window with WebView2, which is part of Windows 10 and 11. On Linux
+it opens an app window of Chrome, Chromium, Edge or Brave, or a tab of the default browser.
 
 ## Build locally
 
@@ -13,12 +27,11 @@ python packaging/build.py                           # -> dist/cv-flow/
 dist/cv-flow/cv-flow --smoke-test                   # prints OK
 ```
 
-`--smoke-test` makes a temporary data folder, imports every module, compiles a one-line document
-with the bundled Tectonic and checks licence signatures. On Windows the app has no console, so
+`--smoke-test` makes a temporary data folder, imports every module, starts the local
+server, compiles a one-line document with the bundled Tectonic and checks licence signatures. On Windows the app has no console, so
 pass a file: `cv-flow.exe --smoke-test result.txt`, then read it.
 
-The build needs network for the Flet client and Tectonic (both checked against pinned versions;
-Tectonic also against a sha256 in `packaging/build.py`). The version comes from `pyproject.toml`.
+The build needs network for Tectonic (checked against a sha256 in `packaging/build.py`). The version comes from `pyproject.toml`.
 
 ## Installers
 
@@ -44,5 +57,3 @@ installed Windows app, then publishes the files with `SHA256SUMS` and unversione
 
 Tectonic: change `TECTONIC_VERSION` and the checksums in `packaging/build.py`, the Linux ones in
 `scripts/install.sh` and `.github/workflows/ci.yml`, and the Windows one in `ci.yml`.
-Flet: change the `app` extra in `pyproject.toml` and `packaging/requirements-build.txt`, and run
-the smoke test and open the window once.

@@ -306,6 +306,12 @@ class Api:
                 ["xdg-open", str(self.state.home)], start_new_session=True)  # noqa: S607
         return {}
 
+    def quit(self, _data: dict[str, Any]) -> Any:
+        if not self.state.in_browser:
+            raise Problem("Close the window to quit.")
+        self.state.quit.set()
+        return {}
+
     def export(self) -> Response:
         """Everything the person made, as one zip, without keys and passwords."""
         buf, home = io.BytesIO(), self.state.home
@@ -669,6 +675,7 @@ def make_app(state: State, key: str | None = None) -> Starlette:
         Route("/api/setup/build", post(api.build), methods=P),
         Route("/api/export", get(api.export)),
         Route("/api/open-folder", post(api.open_folder), methods=P),
+        Route("/api/quit", post(api.quit), methods=P),
         Route("/api/start-over", post(api.start_over), methods=P),
         Route("/api/pro/activate", post(api.activate), methods=P),
         Route("/api/pro/remove", post(api.remove_pro), methods=P),

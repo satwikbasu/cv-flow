@@ -67,6 +67,7 @@ def boot(state: State) -> dict[str, Any]:
     cfg, ready, ext = state.engine.config, state.engine.ready, state.ext
     return {
         "version": cvflow.__version__, "web": state.web, "ready": ready,
+        "can_quit": state.in_browser,
         "person": _person(state) if ready else "",
         "theme": state.prefs.get("theme", "system"), "calm": bool(state.prefs.get("calm", False)),
         "ai_ok": _ai_ok(cfg), "left": allowance(state),
@@ -124,7 +125,9 @@ def _card(state: State, app: Any) -> dict[str, Any]:
         "age": words.age_text(app.date_posted, app.discovered_at, datetime.now()),
         "source": words.source_text(app.job_id), "url": app.jd_url, "fit": app.fit_score,
         "reason": words.clean(app.fit_reason or ""), "pay": app.ctc_lpa,
-        "ready": app.status is Status.TAILORED and bool(app.tailored_pdf_path),
+        # The status changes just before the notes on what changed are saved.
+        "ready": app.status is Status.TAILORED and bool(app.tailored_pdf_path)
+        and app.job_id not in state.tailoring,
         "tailoring": app.job_id in state.tailoring, "note": _note(state, app, flags, codes),
         "kept": app.job_id in (state.prefs.get("kept") or []),
         "care": any(f.level != "info" for f in flags),

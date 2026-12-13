@@ -14,6 +14,7 @@ export interface Left {
 export interface Boot {
   version: string
   web: boolean
+  can_quit: boolean
   ready: boolean
   person: string
   theme: 'light' | 'dark' | 'system'

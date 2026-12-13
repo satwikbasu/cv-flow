@@ -111,7 +111,7 @@ begin
 end;
 
 { Stops only processes whose executable is inside the install folder: cv-flow.exe
-  and its window client. Other Flet apps are untouched. }
+  and its helpers. }
 procedure StopApp(const AppDir: String);
 var
   ResultCode: Integer;

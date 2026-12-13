@@ -7,7 +7,7 @@ name: Package
 on:
   workflow_dispatch:
   push:
-    branches: [dev]
+    branches: [dev, web-ui]
     paths:
       - "packaging/**"
       - "pyproject.toml"
@@ -49,6 +49,16 @@ jobs:
         run: |
           $out = Join-Path $env:RUNNER_TEMP "smoke-bundle.txt"
           $p = Start-Process dist\cv-flow\cv-flow.exe -ArgumentList "--smoke-test", $out -Wait -PassThru
+          Get-Content $out
+          if ($p.ExitCode -ne 0) { exit 1 }
+
+      # Opens the real WebView2 window and reads the first heading from the page.
+      - name: Open the window
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "smoke-window.txt"
+          $p = Start-Process dist\cv-flow\cv-flow.exe -ArgumentList "--smoke-window", $out -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "the window did not finish" }
           Get-Content $out
           if ($p.ExitCode -ne 0) { exit 1 }
 

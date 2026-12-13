@@ -16,7 +16,9 @@ import sys
 import threading
 import time
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 from urllib.request import urlopen
 
 import uvicorn
@@ -24,7 +26,7 @@ import uvicorn
 from cvflow.ui.server import make_app, new_key
 from cvflow.ui.state import State
 
-__all__ = ["open_running", "run"]
+__all__ = ["open_running", "run", "self_test"]
 
 log = logging.getLogger("cvflow.ui")
 
@@ -108,14 +110,17 @@ def _busy(state: State) -> bool:
 def _wait_for_pages(state: State, idle: float = IDLE_SECONDS, tick: float = 1.0) -> None:
     """Return when no page has been open for ``idle`` seconds and no work is left."""
     last = time.monotonic()
-    while time.monotonic() - last < idle:
+    while time.monotonic() - last < idle and not state.quit.is_set():
         if state.has_listeners() or _busy(state):
             last = time.monotonic()
         time.sleep(tick)
 
 
-def _native(url: str) -> bool:
-    """Show a window of our own and wait until it closes. False when that is not possible."""
+def _native(url: str, then: Callable[[Any], None] | None = None) -> bool:
+    """Show a window of our own and wait until it closes. False when that is not possible.
+
+    ``then`` gets the window once it is open; the packaged app's self-test uses it.
+    """
     if sys.platform != "win32":
         return False
     try:
@@ -123,13 +128,35 @@ def _native(url: str) -> bool:
 
         webview.settings["ALLOW_DOWNLOADS"] = True
         webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
-        webview.create_window("cv-flow", url, width=1280, height=860, min_size=(380, 600),
-                              background_color="#E9EEF1", text_select=True)
-        webview.start(gui="edgechromium")
+        window = webview.create_window(
+            "cv-flow", url, width=1280, height=860, min_size=(380, 600),
+            background_color="#E9EEF1", text_select=True)
+        webview.start(then, window, gui="edgechromium") if then else webview.start(
+            gui="edgechromium")
         return True
     except Exception:  # noqa: BLE001 (no WebView2 on this computer: use the browser instead)
         log.exception("the app window could not be opened")
         return False
+
+
+def self_test(state: State) -> str:
+    """Open the real window, read the first heading from the page and close it again."""
+    key, seen = new_key(), [""]
+    server, base = _start(state, key)
+
+    def look(window: Any) -> None:
+        for _ in range(60):
+            with contextlib.suppress(Exception):
+                seen[0] = window.evaluate_js("(document.querySelector('h1')||{}).innerText") or ""
+            if seen[0]:
+                break
+            time.sleep(0.5)
+        window.destroy()
+
+    opened = _native(f"{base}?key={key}", look)
+    state.stop()
+    server.should_exit = True
+    return " ".join(seen[0].split()) if opened else "no window"
 
 
 def run(state: State) -> None:
@@ -144,6 +171,7 @@ def run(state: State) -> None:
     address.write_text(url, encoding="utf-8")
     try:
         if not _native(url):
+            state.in_browser = True
             _show(url, state.home)
             print(f"cv-flow is open in your browser. If it is not, go to {url}", flush=True)
             _wait_for_pages(state)

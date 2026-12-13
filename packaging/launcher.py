@@ -2,6 +2,7 @@
 
     cv-flow                      open the app window
     cv-flow --smoke-test [FILE]  check the bundle works, print OK and exit 0
+    cv-flow --smoke-window FILE  open the real window (Windows), write its first heading to FILE
 
 The Windows build has no console, so --smoke-test can write its result to FILE.
 """
@@ -21,7 +22,7 @@ from pathlib import Path
 # Pro add-on is loaded from a folder at run time and may use any of these.
 EXTRA_MODULES = (
     "docx", "sqlite3", "csv", "statistics", "zipfile", "jobspy", "certifi",
-    "flet", "flet_desktop", "Crypto.Signature.eddsa",
+    "starlette", "uvicorn", "Crypto.Signature.eddsa",
 )
 
 ONE_LINE_TEX = r"\documentclass{article}\begin{document}cv-flow smoke test\end{document}"
@@ -85,6 +86,44 @@ def _compile_tex(home: Path) -> None:
         raise RuntimeError(f"tectonic failed: {run.stderr[-500:]}")
 
 
+def _check_pages(home: Path) -> None:
+    """The local server starts and sends the built pages."""
+    from urllib.request import urlopen
+
+    from cvflow.ui import window
+    from cvflow.ui.state import State
+
+    state = State(home, web=False)
+    server, base = window._start(state, "smoke")
+    try:
+        with urlopen(f"{base}api/hello", timeout=10) as resp:  # noqa: S310 - our own server
+            if b'"in"' not in resp.read():
+                raise RuntimeError("the local server gave a strange answer")
+        with urlopen(base, timeout=10) as resp:  # noqa: S310
+            page = resp.read().decode()
+        script = page.split('src="/')[1].split('"')[0]
+        with urlopen(base + script, timeout=10) as resp:  # noqa: S310
+            if len(resp.read()) < 10_000:
+                raise RuntimeError("the pages are not complete")
+    finally:
+        state.stop()
+        state.engine.store.close()
+        server.should_exit = True
+
+
+def smoke_window(out: str) -> int:
+    """Open the window for real. Kept apart, because it needs a desktop."""
+    from cvflow import home as home_mod
+    from cvflow.ui import window
+    from cvflow.ui.state import State
+
+    tmp = tempfile.mkdtemp(prefix="cvflow-window-")
+    os.environ["CVFLOW_HOME"] = tmp
+    seen = window.self_test(State(home_mod.prepare(Path(tmp)), web=False))
+    Path(out).write_text(seen + "\n", encoding="utf-8")
+    return 0 if seen == "Fewer, better applications." else 1
+
+
 def smoke_test() -> list[str]:
     """Return the problems found; an empty list means the bundle is fine."""
     from cvflow import home as home_mod
@@ -96,7 +135,7 @@ def smoke_test() -> list[str]:
         if not (home / "config.yaml").is_file():
             problems.append("home.prepare did not create config.yaml")
         problems += _import_everything()
-        for step in (_check_signatures, lambda: _compile_tex(home)):
+        for step in (_check_signatures, lambda: _compile_tex(home), lambda: _check_pages(home)):
             try:
                 step()
             except Exception:  # noqa: BLE001
@@ -107,6 +146,8 @@ def smoke_test() -> list[str]:
 
 def main() -> int:
     multiprocessing.freeze_support()
+    if "--smoke-window" in sys.argv:
+        return smoke_window(os.path.abspath(sys.argv[sys.argv.index("--smoke-window") + 1]))
     if "--smoke-test" in sys.argv:
         rest = sys.argv[sys.argv.index("--smoke-test") + 1:]
         problems = smoke_test()

@@ -167,6 +167,8 @@ class State:
         self._work = threading.Lock()  # onboarding, tailoring and start over: one at a time
         self._config_lock = threading.RLock()  # created once, so reload() keeps them
         self._stop = threading.Event()
+        self.quit = threading.Event()  # set by the Quit button when there is no own window
+        self.in_browser = False
         self.reload()
 
     # engine and extension

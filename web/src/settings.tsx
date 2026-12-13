@@ -175,6 +175,12 @@ export function SettingsScreen({ boot }: { boot: Boot }) {
           disconnect()
           location.assign('/')
         }}>Sign out</Button>}
+        {boot.can_quit && <Button onClick={async () => {
+          disconnect()
+          await call('quit', {}).catch(() => {})
+          document.body.textContent = 'cv-flow is closed. You can close this tab.'
+          document.body.style.padding = '40px'
+        }}>Quit cv-flow</Button>}
         <Link className="btn hide-small" to="/pro" style={{ color: 'var(--pro)' }}>{boot.pro.on ? 'Your plan' : 'What Pro will add'}</Link></div></div>
       {!s ? <Bones heights={[180, 280, 160]} /> : (
         <div className="bento">
