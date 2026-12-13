@@ -8,8 +8,10 @@ never invent.
 
 from __future__ import annotations
 
+import functools
 import json
 import sqlite3
+import threading
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -141,6 +143,24 @@ _ADDED_COLUMNS = {
 }
 
 
+def _locked(fn: Any) -> Any:
+    @functools.wraps(fn)
+    def run(self: Any, *args: Any, **kw: Any) -> Any:
+        with self.lock:
+            return fn(self, *args, **kw)
+
+    return run
+
+
+def _lock_every_method(cls: Any) -> Any:
+    """Every public method holds the store's lock for its whole body."""
+    for name, fn in list(vars(cls).items()):
+        if callable(fn) and not name.startswith("_"):
+            setattr(cls, name, _locked(fn))
+    return cls
+
+
+@_lock_every_method
 class ApplicationStore:
     """SQLite-backed store for tracked jobs, keyed by stable ``job_id``."""
 
@@ -151,6 +171,7 @@ class ApplicationStore:
         # that run discovery/tailoring. CPython's sqlite3 ships in serialized mode
         # (threadsafety 3), so a single connection is safe across threads; the bot's
         # per-verb locks keep the heavy writers from interleaving anyway.
+        self.lock = threading.RLock()  # add-ons that use ``conn`` hold this too
         self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.executescript(_SCHEMA)

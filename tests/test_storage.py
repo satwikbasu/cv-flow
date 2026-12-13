@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import json
 from datetime import UTC, datetime, timedelta
 
@@ -221,3 +223,33 @@ def test_store_is_usable_from_another_thread(tmp_path) -> None:
     t.start()
     t.join()
     assert errors == []
+
+
+def test_two_writers_and_a_reader_do_not_collide(tmp_path: Path) -> None:
+    import threading
+    import time
+
+    store = ApplicationStore(tmp_path / "db.sqlite")
+    errors: list[Exception] = []
+    stop = time.monotonic() + 1.0
+
+    def write(tag: str) -> None:
+        try:
+            for i in range(150):
+                store.usage_add(tag, f"d{i}")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    def read() -> None:
+        try:
+            while time.monotonic() < stop:
+                store.usage_count("a", "d1")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    threads = [threading.Thread(target=f, args=a) for f, a in ((write, ("a",)), (write, ("b",)),
+                                                                (read, ()))]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert not errors
+    assert store.usage_count("a", "d149") == 1 and store.usage_count("b", "d149") == 1
