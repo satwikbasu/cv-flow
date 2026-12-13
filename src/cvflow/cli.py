@@ -17,7 +17,10 @@ import yaml
 
 from cvflow.runs import run_heartbeat, run_onboard
 
-_USAGE = "usage: python -m cvflow.cli <discover|tailor <job_id>|heartbeat|onboard <file...>>"
+_USAGE = (
+    "usage: cvflow <app|serve [--host H] [--port N] [--set-password]|discover|tailor <job_id>|"
+    "heartbeat|onboard <file...>>"
+)
 
 
 def _pop_config(args: list[str]) -> tuple[str, list[str]]:
@@ -116,6 +119,27 @@ def _onboard(
         raise SystemExit(2)
 
 
+def _run_ui(command: str, args: list[str]) -> None:
+    try:
+        from cvflow.ui import main as ui
+    except ImportError:
+        raise SystemExit(
+            "The app is not installed. Run: pip install \"cvflow[app]\" -c constraints.txt"
+        ) from None
+    if command == "app":
+        ui.desktop()
+        return
+    ap = argparse.ArgumentParser(prog="cvflow serve")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8420)
+    ap.add_argument("--set-password", action="store_true")
+    ns = ap.parse_args(args)
+    if ns.set_password:
+        ui.set_password()
+    else:
+        ui.serve(ns.host, ns.port)
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -127,6 +151,9 @@ def main(
     args = list(argv) if argv is not None else sys.argv[1:]
     if not args:
         raise SystemExit(_USAGE)
+    if args[0] in ("app", "serve"):
+        _run_ui(args[0], args[1:])
+        return
     config_path, args = _pop_config(args)
     if not args:
         raise SystemExit(_USAGE)

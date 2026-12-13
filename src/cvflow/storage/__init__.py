@@ -153,6 +153,10 @@ class ApplicationStore:
             if col not in existing:
                 self._conn.execute(f"ALTER TABLE applications ADD COLUMN {col} {col_type}")
 
+    def close(self) -> None:
+        """Release the database file (needed before the file is deleted on Windows)."""
+        self._conn.close()
+
     def usage_count(self, kind: str, day: str) -> int:
         row = self._conn.execute(
             "SELECT n FROM usage_log WHERE kind = ? AND day = ?", (kind, day)
@@ -228,6 +232,20 @@ class ApplicationStore:
     def list_by_status(self, status: Status) -> list[Application]:
         rows = self._conn.execute(
             "SELECT * FROM applications WHERE status = ? ORDER BY discovered_at", (status.value,)
+        ).fetchall()
+        return [self._row_to_app(r) for r in rows]
+
+    def last_search_jobs(self) -> list[Application]:
+        """The jobs of the latest search, in the order shown, without skipped or expired ones."""
+        jobs = (self.get(job_id) for job_id in self.digest_slots())
+        return [j for j in jobs if j is not None
+                and j.status in (Status.DISCOVERED, Status.TAILORED)]
+
+    def list_tailored(self) -> list[Application]:
+        """Tailored résumés, newest first."""
+        rows = self._conn.execute(
+            "SELECT * FROM applications WHERE status = ? ORDER BY tailored_at DESC",
+            (Status.TAILORED.value,),
         ).fetchall()
         return [self._row_to_app(r) for r in rows]
 

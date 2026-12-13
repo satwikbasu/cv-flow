@@ -100,7 +100,8 @@ class OnboardRunner:
         return build_prompt(parse_resumes(list(files)).text, facts)
 
     def _run(
-        self, files: list[Path], facts: dict[str, str], force: bool, backend: GenerationBackend
+        self, files: list[Path], facts: dict[str, str], force: bool, backend: GenerationBackend,
+        notify: Callable[[str], None] | None = None,
     ) -> OnboardOutcome:
         return runs.run_onboard(
             list(files),
@@ -110,13 +111,17 @@ class OnboardRunner:
             config_path=self.config_path,
             force=force,
             attempts=self.config.onboarding.max_compile_attempts,
+            notify=notify or _quiet,
         )
 
-    def run_auto(self, files: list[Path], facts: dict[str, str], force: bool) -> OnboardOutcome:
+    def run_auto(
+        self, files: list[Path], facts: dict[str, str], force: bool,
+        notify: Callable[[str], None] | None = None,
+    ) -> OnboardOutcome:
         backend = auto_chain(
             self.config.onboarding, self.tailoring, self.distillation, self.frontier
         )
-        return self._run(files, facts, force, backend)
+        return self._run(files, facts, force, backend, notify)
 
     def run_manual(
         self, files: list[Path], facts: dict[str, str], force: bool, reply_text: str
