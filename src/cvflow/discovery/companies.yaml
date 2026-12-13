@@ -1,0 +1,173 @@
+# Company career boards checked against the live APIs: each answered and had at least one
+# job in India or open to India. Fields: name, system, slug.
+- {name: "Atlan", system: ashby, slug: "atlan"}
+- {name: "Clerk", system: ashby, slug: "clerk"}
+- {name: "ClickUp", system: ashby, slug: "clickup"}
+- {name: "Composio", system: ashby, slug: "composio"}
+- {name: "ElevenLabs", system: ashby, slug: "elevenlabs"}
+- {name: "Harvey", system: ashby, slug: "harvey"}
+- {name: "Lightdash", system: ashby, slug: "lightdash"}
+- {name: "Lovable", system: ashby, slug: "lovable"}
+- {name: "Neon", system: ashby, slug: "neon"}
+- {name: "Notion", system: ashby, slug: "notion"}
+- {name: "OpenAI", system: ashby, slug: "openai"}
+- {name: "Orca", system: ashby, slug: "orca"}
+- {name: "Oyster", system: ashby, slug: "oyster"}
+- {name: "Perplexity", system: ashby, slug: "perplexity"}
+- {name: "PostHog", system: ashby, slug: "posthog"}
+- {name: "Pylon", system: ashby, slug: "pylon"}
+- {name: "Replit", system: ashby, slug: "replit"}
+- {name: "Sarvam AI", system: ashby, slug: "sarvam"}
+- {name: "Semgrep", system: ashby, slug: "semgrep"}
+- {name: "Snowflake", system: ashby, slug: "snowflake"}
+- {name: "Supabase", system: ashby, slug: "supabase"}
+- {name: "Temporal", system: ashby, slug: "temporal"}
+- {name: "UiPath", system: ashby, slug: "uipath"}
+- {name: "Zapier", system: ashby, slug: "zapier"}
+- {name: "10a Labs", system: greenhouse, slug: "10alabs"}
+- {name: "12twenty", system: greenhouse, slug: "12twenty"}
+- {name: "2K", system: greenhouse, slug: "2k"}
+- {name: "66degrees", system: greenhouse, slug: "66degrees"}
+- {name: "6sense", system: greenhouse, slug: "6sense"}
+- {name: "AB InBev  | Growth Group", system: greenhouse, slug: "abinbev"}
+- {name: "Abacus Insights", system: greenhouse, slug: "abacusinsights"}
+- {name: "ABBYY", system: greenhouse, slug: "abbyy"}
+- {name: "Accredited Labs", system: greenhouse, slug: "accreditedlabs"}
+- {name: "AccuWeather Careers", system: greenhouse, slug: "accuweather"}
+- {name: "ACI Learning", system: greenhouse, slug: "acilearning"}
+- {name: "ACLU - Internships", system: greenhouse, slug: "acluinternships"}
+- {name: "ACT1 Federal", system: greenhouse, slug: "act1federal"}
+- {name: "Acumen", system: greenhouse, slug: "acumen"}
+- {name: "AcuTech Group, Inc.", system: greenhouse, slug: "acutechgroupinc"}
+- {name: "Addepar", system: greenhouse, slug: "addepar1"}
+- {name: "Adjust", system: greenhouse, slug: "adjustjobs"}
+- {name: "Adyen", system: greenhouse, slug: "adyen"}
+- {name: "Affinidi", system: greenhouse, slug: "affinidi"}
+- {name: "AffirmedRx, PBC", system: greenhouse, slug: "affirmedrxpbc"}
+- {name: "Afresh", system: greenhouse, slug: "Afresh"}
+- {name: "AG1", system: greenhouse, slug: "ag1"}
+- {name: "Age Bold", system: greenhouse, slug: "agebold"}
+- {name: "Agoda", system: greenhouse, slug: "agoda"}
+- {name: "Ahrefs", system: greenhouse, slug: "ahrefsjobs"}
+- {name: "AiDASH, Inc.", system: greenhouse, slug: "aidashinc"}
+- {name: "Airbnb", system: greenhouse, slug: "airbnb"}
+- {name: "AirSculpt", system: greenhouse, slug: "airsculpt"}
+- {name: "Anaplan", system: greenhouse, slug: "anaplan"}
+- {name: "AppsFlyer", system: greenhouse, slug: "appsflyer"}
+- {name: "Asana", system: greenhouse, slug: "asana"}
+- {name: "Carta", system: greenhouse, slug: "carta"}
+- {name: "Carvana", system: greenhouse, slug: "carvana"}
+- {name: "Cloudflare", system: greenhouse, slug: "cloudflare"}
+- {name: "Coinbase", system: greenhouse, slug: "coinbase"}
+- {name: "Commvault", system: greenhouse, slug: "commvault"}
+- {name: "Coursera", system: greenhouse, slug: "coursera"}
+- {name: "Databento", system: greenhouse, slug: "databento"}
+- {name: "Databricks", system: greenhouse, slug: "databricks"}
+- {name: "Datadog", system: greenhouse, slug: "datadog"}
+- {name: "DataHub", system: greenhouse, slug: "acryldata"}
+- {name: "DigiCert", system: greenhouse, slug: "digicert"}
+- {name: "Dremio", system: greenhouse, slug: "dremio"}
+- {name: "Druva", system: greenhouse, slug: "druva"}
+- {name: "Duolingo", system: greenhouse, slug: "duolingo"}
+- {name: "Elastic", system: greenhouse, slug: "elastic"}
+- {name: "Esri", system: greenhouse, slug: "esri"}
+- {name: "Everpure", system: greenhouse, slug: "purestorage"}
+- {name: "Fastly", system: greenhouse, slug: "fastly"}
+- {name: "Figma", system: greenhouse, slug: "figma"}
+- {name: "Five9", system: greenhouse, slug: "five9"}
+- {name: "Fivetran", system: greenhouse, slug: "fivetran"}
+- {name: "Flexport", system: greenhouse, slug: "flexport"}
+- {name: "GitLab", system: greenhouse, slug: "gitlab"}
+- {name: "Glean", system: greenhouse, slug: "gleanwork"}
+- {name: "Groww", system: greenhouse, slug: "groww"}
+- {name: "HackerRank Careers", system: greenhouse, slug: "hackerrank"}
+- {name: "Ivanti", system: greenhouse, slug: "a3c41b8b71eff8c4"}
+- {name: "JFrog", system: greenhouse, slug: "jfrog"}
+- {name: "LaunchDarkly", system: greenhouse, slug: "launchdarkly"}
+- {name: "Meridial", system: greenhouse, slug: "agency"}
+- {name: "Mixpanel", system: greenhouse, slug: "mixpanel"}
+- {name: "MongoDB", system: greenhouse, slug: "mongodb"}
+- {name: "Mozilla", system: greenhouse, slug: "mozilla"}
+- {name: "Neo4j", system: greenhouse, slug: "neo4j"}
+- {name: "Netskope", system: greenhouse, slug: "netskope"}
+- {name: "New Relic", system: greenhouse, slug: "newrelic"}
+- {name: "Okta", system: greenhouse, slug: "okta"}
+- {name: "OneTrust", system: greenhouse, slug: "onetrust"}
+- {name: "Oscar Health", system: greenhouse, slug: "oscar"}
+- {name: "Patriot Software", system: greenhouse, slug: "55564patriot334567software868575745"}
+- {name: "PubMatic", system: greenhouse, slug: "pubmatic"}
+- {name: "Roblox", system: greenhouse, slug: "roblox"}
+- {name: "Rubrik Job Board", system: greenhouse, slug: "rubrik"}
+- {name: "Samsara", system: greenhouse, slug: "samsara"}
+- {name: "Scale AI", system: greenhouse, slug: "scaleai"}
+- {name: "Sezzle", system: greenhouse, slug: "sezzle"}
+- {name: "SingleStore", system: greenhouse, slug: "singlestore"}
+- {name: "Skillsoft", system: greenhouse, slug: "skillsoft"}
+- {name: "Smartsheet", system: greenhouse, slug: "smartsheet"}
+- {name: "Starburst", system: greenhouse, slug: "starburst"}
+- {name: "Stripe", system: greenhouse, slug: "stripe"}
+- {name: "Sumo Logic", system: greenhouse, slug: "sumologic"}
+- {name: "Toast", system: greenhouse, slug: "toast"}
+- {name: "Turing", system: greenhouse, slug: "turing"}
+- {name: "Twilio", system: greenhouse, slug: "twilio"}
+- {name: "Verkada", system: greenhouse, slug: "verkada"}
+- {name: "Wikimedia Foundation", system: greenhouse, slug: "wikimedia"}
+- {name: "Yext", system: greenhouse, slug: "yext"}
+- {name: "Zenoti", system: greenhouse, slug: "zenoti"}
+- {name: "ZoomInfo Technologies LLC", system: greenhouse, slug: "zoominfo"}
+- {name: "Zscaler", system: greenhouse, slug: "zscaler"}
+- {name: "Zuora", system: greenhouse, slug: "zuora"}
+- {name: "Binance", system: lever, slug: "binance"}
+- {name: "CRED", system: lever, slug: "cred"}
+- {name: "Dun and Bradstreet", system: lever, slug: "dnb"}
+- {name: "Meesho", system: lever, slug: "meesho"}
+- {name: "Mindtickle", system: lever, slug: "mindtickle"}
+- {name: "Nium", system: lever, slug: "nium"}
+- {name: "Outreach", system: lever, slug: "outreach"}
+- {name: "Paytm", system: lever, slug: "paytm"}
+- {name: "Pocket FM", system: lever, slug: "pocketfm"}
+- {name: "Rover", system: lever, slug: "rover"}
+- {name: "SonarSource", system: lever, slug: "sonarsource"}
+- {name: "Veeva", system: lever, slug: "veeva"}
+- {name: "Zeta", system: lever, slug: "zeta"}
+- {name: "Bosch Group", system: smartrecruiters, slug: "BoschGroup"}
+- {name: "Endava", system: smartrecruiters, slug: "Endava"}
+- {name: "Experian", system: smartrecruiters, slug: "Experian"}
+- {name: "Freshworks", system: smartrecruiters, slug: "Freshworks"}
+- {name: "LinkedIn", system: smartrecruiters, slug: "LinkedIn3"}
+- {name: "Ubisoft", system: smartrecruiters, slug: "Ubisoft2"}
+- {name: "A2MAC1", system: workable, slug: "a2mac1"}
+- {name: "Accurant International", system: workable, slug: "accurant"}
+- {name: "Aerones", system: workable, slug: "aerones"}
+- {name: "Agility", system: workable, slug: "agility"}
+- {name: "AION", system: workable, slug: "aion"}
+- {name: "AJAIA", system: workable, slug: "ajaia"}
+- {name: "Allucent", system: workable, slug: "allucent"}
+- {name: "Aperture", system: workable, slug: "aperture-london"}
+- {name: "Arcsen", system: workable, slug: "arcsen"}
+- {name: "Astrome Technologies", system: workable, slug: "astrome-technologies"}
+- {name: "Avomind", system: workable, slug: "avomind"}
+- {name: "Awesome Motive", system: workable, slug: "awesomemotive"}
+- {name: "Bassett Healthcare Network", system: workable, slug: "bassett-healthcare-network"}
+- {name: "BBGC", system: workable, slug: "bbgc"}
+- {name: "BeamNG GmbH", system: workable, slug: "beamng"}
+- {name: "BlackStone eIT", system: workable, slug: "blackstone-eit-2"}
+- {name: "BLAST", system: workable, slug: "blast"}
+- {name: "Botsync", system: workable, slug: "botsync-1"}
+- {name: "Bush & Bush Law Group", system: workable, slug: "bushand-bush-law-group"}
+- {name: "Capgemini", system: workable, slug: "capgemini-insurance"}
+- {name: "Carazo Enterprise SL", system: workable, slug: "carazo-enterprise-sl"}
+- {name: "Carbon Clean", system: workable, slug: "carbonclean"}
+- {name: "Caxton Associates", system: workable, slug: "caxton"}
+- {name: "CCaventus Asset Management", system: workable, slug: "arena-investors-lp"}
+- {name: "CEQUENS", system: workable, slug: "cequens"}
+- {name: "ChainGPT", system: workable, slug: "chaingpt"}
+- {name: "Channel Factory", system: workable, slug: "channel-factory"}
+- {name: "CIMMYT", system: workable, slug: "cimmyt-1"}
+- {name: "Civica", system: workable, slug: "civica-uk-ltd-1"}
+- {name: "Climate Catalyst", system: workable, slug: "climate-catalyst-1"}
+- {name: "CodeNinja", system: workable, slug: "codeninjapk"}
+- {name: "Sleek", system: workable, slug: "careers-at-sleek"}
+- {name: "Stadium", system: workable, slug: "bystadium"}
+- {name: "Stride", system: workable, slug: "centralapp"}
+- {name: "The Children's Investment Fund Foundation", system: workable, slug: "ciff"}
