@@ -81,7 +81,7 @@ def _page(browser, url, **kw):
             and "Failed to load resource" not in m.text else None)
     page.goto("/")
     _sign_in(page, PASSWORD)
-    expect(page.get_by_label("Password", exact=True)).to_have_count(0)
+    expect(page.locator("#main h1, .setup h1").first).to_be_visible(timeout=15000)
     yield page
     assert errors == []
     context.close()
@@ -202,6 +202,7 @@ def test_not_for_me_stays_gone_when_the_page_closes_at_once(ready):
 def test_one_by_one_with_the_keyboard_only(ready):
     page = ready
     page.keyboard.press("t")
+    expect(page.get_by_role("heading", name="One by one")).to_be_visible()
     expect(page.get_by_role("heading", name="Junior data analyst")).to_be_visible()
     page.keyboard.press("ArrowRight")
     expect(page.get_by_role("heading", name="Business intelligence analyst")).to_be_visible()

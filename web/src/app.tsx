@@ -1,6 +1,6 @@
 // The frame around the screens: sign-in, navigation, the command box and the theme.
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react'
-import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { type Boot, call, connect, disconnect, type JobsView, onSignedOut, useAction, useData, useLive } from './api'
 import { DetailScreen } from './detail'
 import { findJobs, JobsScreen } from './jobs'
@@ -62,6 +62,11 @@ function Palette({ commands, onClose }: { commands: Command[]; onClose: () => vo
     onClose()
     c.run()
   }
+  // Enter can come before the jobs have loaded. Remember it and go as soon as there is a match.
+  const early = useRef(false)
+  useEffect(() => {
+    if (early.current && found[0]) run(found[0])
+  })
   return (
     <Over label="Jump to" onClose={onClose} high>
       <div className="palette">
@@ -70,12 +75,16 @@ function Palette({ commands, onClose }: { commands: Command[]; onClose: () => vo
             placeholder="Type a command or a job" value={query} onChange={(e) => {
               setQuery(e.target.value)
               setAt(0)
+              early.current = false
             }} onKeyDown={(e) => {
               if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 e.preventDefault()
                 setAt((at + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % Math.max(1, found.length))
               }
-              if (e.key === 'Enter') run(found[at])
+              if (e.key === 'Enter') {
+                early.current = !found.length
+                run(found[at])
+              }
             }} /><kbd>Esc</kbd></div>
         <ul id={id} role="listbox" aria-label="Commands" ref={list}>
           {found.map((c, i) => <li key={c.label} id={`${id}-${i}`} role="option" aria-selected={i === at} onMouseMove={() => setAt(i)} onClick={() => run(c)}><span className="grow cut">{c.label}</span>{c.hint && <span className="small muted">{c.hint}</span>}</li>)}
@@ -106,7 +115,7 @@ function Frame({ boot, path }: { boot: Boot; path: string }) {
     { label: boot.pro.on ? 'Your plan' : 'What Pro will add', run: () => go('/pro') },
   ], [view, addOn, boot.pro.on])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
