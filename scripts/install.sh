@@ -284,7 +284,7 @@ secure_dirs() {
 }
 
 write_config() {
-    local cfg="${REPO_ROOT}/config.yaml" example="${REPO_ROOT}/config.example.yaml"
+    local cfg="${REPO_ROOT}/config.yaml" example="${REPO_ROOT}/src/cvflow/data/config.example.yaml"
 
     if [ -f "${cfg}" ] && ! grep -q 'PASTE_YOUR_' "${cfg}"; then
         chmod 600 "${cfg}"

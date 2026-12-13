@@ -61,7 +61,7 @@ cd ~/cv-flow && .venv/bin/cvflow onboard path/to/your-resume.pdf
 ```
 
 If you would rather fill things in by hand, the files under `profile/` and `resume/master.tex` are
-yours to edit directly. `config.example.yaml` documents every setting in `config.yaml`.
+yours to edit directly. `src/cvflow/data/config.example.yaml` documents every setting in `config.yaml`.
 
 ## Check it over and run
 
