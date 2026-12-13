@@ -510,6 +510,8 @@ class ResumeTailor:
             )
             if result.returncode != 0:
                 raise CompileError(result.stderr[-2000:])
+            # Kept beside the PDF so add-ons can export the same document in other formats.
+            shutil.copyfile(tailored_path, outdir / f"{stem}.tex")
             return outdir / f"{stem}.pdf"
         finally:
             tailored_path.unlink(missing_ok=True)

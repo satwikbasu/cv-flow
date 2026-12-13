@@ -108,6 +108,7 @@ def test_compile_tailored_names_pdf_by_stem(tmp_path: Path) -> None:
     )
     pdf = tailor.compile_tailored(plan, tmp_path, stem="tailored-acme-backend")
     assert pdf.name == "tailored-acme-backend.pdf" and pdf.exists()
+    assert (tmp_path / "tailored-acme-backend.tex").exists()  # kept for other export formats
 
 
 def test_compile_tailored_runs_the_numbers_guard_first(tmp_path: Path) -> None:

@@ -147,6 +147,11 @@ class ApplicationStore:
         self._migrate()
         self._conn.commit()
 
+    @property
+    def conn(self) -> sqlite3.Connection:
+        """The open database, for add-ons that keep their own tables in it."""
+        return self._conn
+
     def _migrate(self) -> None:
         existing = {row["name"] for row in self._conn.execute("PRAGMA table_info(applications)")}
         for col, col_type in _ADDED_COLUMNS.items():
