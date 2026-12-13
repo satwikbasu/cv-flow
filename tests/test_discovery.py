@@ -944,3 +944,16 @@ def test_rows_with_a_non_http_link_are_dropped() -> None:
     rows = [{"site": "x", "title": "a", "job_url": "javascript:alert(1)"},
             {"site": "x", "title": "b", "job_url": "https://example.com/j/1"}]
     assert [p.url for p in normalize_rows(rows)] == ["https://example.com/j/1"]
+
+
+def test_each_job_is_judged_as_soon_as_it_is_read():
+    store = ApplicationStore(":memory:")
+    svc = _two_stage_service(
+        store, lambda **k: [_row("1"), _row("2", title="Director of Data"), _row("3")],
+        exclude_title_keywords=["director"])
+    seen = []
+    svc.discover(on_event=seen.append)
+    kinds = [e["kind"] for e in seen]
+    assert kinds == ["in", "out", "total", "read", "pass", "read", "pass", "rank"]
+    assert seen[0]["n"] == 3 and seen[2]["n"] == 2
+    assert seen[1]["bucket"] == "other filter" and "Director of Data" in seen[1]["label"]

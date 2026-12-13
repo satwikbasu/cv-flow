@@ -67,6 +67,7 @@ def run_discover(
     log_dir: str | None = None,
     summary_max_chars: int = 700,
     summary_samples: int = 3,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> DiscoverOutcome:
     """One full discovery run: sweep retention FIRST, discover, persist the slot
     order + digest, notify, then (optionally) send the drop report message.
@@ -75,7 +76,8 @@ def run_discover(
     keys off ``discovered_at``, the fuzzy posting date plays no part in expiry.
     """
     expired = store.expire_stale(now(), retention_days)
-    result = discovery.discover(progress=progress or (lambda _m: None))
+    extra = {"on_event": on_event} if on_event else {}
+    result = discovery.discover(progress=progress or (lambda _m: None), **extra)
     ordered = [bj.posting.job_id for bj in result.get("M", []) + result.get("N", [])]
     store.set_digest_slots(ordered)
     digest = render_digest(result, now=now())

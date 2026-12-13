@@ -87,6 +87,20 @@ def _label(p: JobPosting) -> str:
     return f"{p.title or 'Untitled'} @ {p.company or 'Unknown company'}"
 
 
+class _Records(list[DropRecord]):
+    """The drop records of one run; each new one is also reported as it happens."""
+
+    def __init__(self, emit: Callable[[dict[str, Any]], None]) -> None:
+        super().__init__()
+        self._emit = emit
+
+    def append(self, rec: DropRecord) -> None:
+        super().append(rec)
+        if rec.label != "(summary)":
+            self._emit({"kind": "out", "bucket": rec.bucket, "label": rec.label,
+                        "detail": rec.detail})
+
+
 def _drop(
     drops: dict[str, int], records: list[DropRecord], bucket: str, p: JobPosting, detail: str
 ) -> None:
@@ -245,7 +259,7 @@ from cvflow.discovery.distill import (  # noqa: E402
     TECH_FAMILIES,
     Crux,
     Distiller,
-    distill_all,
+    distill_each,
 )
 from cvflow.discovery.feeds import COMPANY_SYSTEMS, search_feeds  # noqa: E402
 from cvflow.discovery.naukri import search_naukri  # noqa: E402
@@ -572,8 +586,13 @@ class DiscoveryService:
         return True
 
     def discover(
-        self, progress: Callable[[str], None] = lambda _msg: None
+        self,
+        progress: Callable[[str], None] = lambda _msg: None,
+        on_event: Callable[[dict[str, Any]], None] = lambda _event: None,
     ) -> dict[str, Any]:
+        """One search. ``on_event`` hears about each job as it happens: ``in`` (posts found),
+        ``total`` (posts to read), ``read``, ``pass`` (survived every check), ``out`` and
+        ``rank``."""
         t0 = time.monotonic()
         self._naukri_attempted = False
         self._naukri_reached = False
@@ -584,11 +603,12 @@ class DiscoveryService:
         self._feeds_down = False
         today = self._today()
         drops: dict[str, int] = {}
-        records: list[DropRecord] = []
+        records = _Records(on_event)
         rows = self._gather_rows()
         scrape_secs = time.monotonic() - t0
         logger.info("stage scrape: %d raw rows in %.1fs", len(rows), scrape_secs)
         progress(f"📡 Scraped {len(rows)} raw postings in {scrape_secs:.0f}s")
+        on_event({"kind": "in", "n": len(rows)})
         normalized = normalize_rows(rows)
         postings = self._prefilter(normalized, drops, records)
         candidates: list[JobPosting] = []
@@ -642,17 +662,15 @@ class DiscoveryService:
             self._note_llm_error(exc)
             _drop(drops, records, "distill failed", p, f"{type(exc).__name__}: {exc}")
 
-        cruxes = distill_all(capped, self._store, distiller, on_failure=_distill_failed)
-        distill_secs = time.monotonic() - t
-        logger.info(
-            "stage distill: %d/%d jobs in %.1fs", len(cruxes), len(capped), distill_secs
-        )
-        progress(f"🧪 Distilled {len(cruxes)}/{len(capped)} JDs in {distill_secs:.0f}s")
+        on_event({"kind": "total", "n": len(capped)})
+        n_read = 0
         m_cruxes: list[Crux] = []
         n_cruxes: list[Crux] = []
         job_flags: dict[str, list[Flag]] = {}
-        for c in cruxes:
+        for c in distill_each(capped, self._store, distiller, on_failure=_distill_failed):
+            n_read += 1
             p = by_id[c.job_id]
+            on_event({"kind": "read", "title": p.title, "company": p.company})
             key = job_key(p.company, p.title, p.location)
             seen_before = self._store.note_sighting(key, p.job_id, today) if key else None
             flags = check(p, c, today=today, seen_before=seen_before)
@@ -691,11 +709,17 @@ class DiscoveryService:
                 logger.info("salary-floor drop %s: %.1f LPA < %d", c.job_id, lpa, self._min_ctc_lpa)
                 continue
             (m_cruxes if lpa is not None else n_cruxes).append(c)
+            on_event({"kind": "pass", "title": p.title, "company": p.company,
+                      "place": p.location})
+        distill_secs = time.monotonic() - t
+        logger.info("stage distill: %d/%d jobs in %.1fs", n_read, len(capped), distill_secs)
+        progress(f"🧪 Distilled {n_read}/{len(capped)} JDs in {distill_secs:.0f}s")
         logger.info(
             "cohorts after gate+partition: M (stated INR pay)=%d, N (no stated pay)=%d",
             len(m_cruxes), len(n_cruxes),
         )
         progress(f"📊 Cohorts: 💰{len(m_cruxes)} stated-pay · 📋{len(n_cruxes)} no-pay")
+        on_event({"kind": "rank", "n": len(m_cruxes) + len(n_cruxes)})
         result: dict[str, Any] = {
             "M": self._rank_cohort("M", m_cruxes, by_id, drops, records),
             "N": self._rank_cohort("N", n_cruxes, by_id, drops, records),

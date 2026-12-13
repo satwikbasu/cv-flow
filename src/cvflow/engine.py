@@ -263,6 +263,7 @@ class Engine:
         self,
         progress: Callable[[str], None] | None = None,
         on_message: Callable[[str], None] | None = None,
+        on_event: Callable[[dict[str, Any]], None] | None = None,
     ) -> DiscoverOutcome:
         """One search. Counts against the daily allowance only when it really searched."""
         pipe = self._need_pipeline()
@@ -282,6 +283,7 @@ class Engine:
                 log_dir=cfg.log_dir,
                 summary_max_chars=cfg.drop_summary_max_chars,
                 summary_samples=cfg.drop_summary_samples_per_bucket,
+                on_event=on_event,
             )
             if counts_as_run(outcome):
                 self.usage.record("run")

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel
@@ -18,7 +18,10 @@ from cvflow.discovery import JobPosting
 
 logger = logging.getLogger("cvflow.discovery.distill")
 
-__all__ = ["Crux", "Salary", "Distiller", "distill_all", "DISTILL_VERSION", "TECH_FAMILIES"]
+__all__ = [
+    "Crux", "Salary", "Distiller", "distill_all", "distill_each", "DISTILL_VERSION",
+    "TECH_FAMILIES",
+]
 
 # Bump whenever the distill prompt or Crux schema changes, invalidates cached cruxes so the new
 # extraction takes effect without a manual cache wipe.
@@ -140,15 +143,15 @@ class Distiller:
         return crux.model_copy(update={"job_id": posting.job_id})
 
 
-def distill_all(
+def distill_each(
     postings: list[JobPosting],
     store: Any,
     distiller: Distiller,
     on_failure: Callable[[JobPosting, Exception], None] | None = None,
-) -> list[Crux]:
-    """Cache-aware distillation. One bad JD never aborts the run; it is logged and reported
-    to ``on_failure`` so the caller can surface it."""
-    out: list[Crux] = []
+) -> Iterator[Crux]:
+    """Cache-aware distillation, one posting at a time, so the caller can judge each job as soon
+    as it is read. One bad JD never aborts the run; it is logged and reported to ``on_failure``
+    so the caller can surface it."""
     total = len(postings)
     for i, p in enumerate(postings, start=1):
         # Version-gated cache: a crux from an older prompt/schema version is ignored so the
@@ -156,11 +159,13 @@ def distill_all(
         cached = store.get_crux(p.job_id, version=DISTILL_VERSION)
         if cached is not None:
             try:
-                out.append(Crux.model_validate_json(cached))
-                logger.info("distill %d/%d %s (cached)", i, total, p.job_id)
-                continue
+                known = Crux.model_validate_json(cached)
             except Exception as exc:  # noqa: BLE001 (corrupt cache -> re-distill)
                 logger.warning("stale crux %s (%s); re-distilling", p.job_id, exc)
+            else:
+                logger.info("distill %d/%d %s (cached)", i, total, p.job_id)
+                yield known
+                continue
         t = time.monotonic()
         try:
             crux = distiller.distill(p)
@@ -171,5 +176,14 @@ def distill_all(
             continue
         store.save_crux(p.job_id, crux.model_dump_json(), version=DISTILL_VERSION)
         logger.info("distill %d/%d %s ok (%.1fs)", i, total, p.job_id, time.monotonic() - t)
-        out.append(crux)
-    return out
+        yield crux
+
+
+def distill_all(
+    postings: list[JobPosting],
+    store: Any,
+    distiller: Distiller,
+    on_failure: Callable[[JobPosting, Exception], None] | None = None,
+) -> list[Crux]:
+    """Every crux at once; see ``distill_each``."""
+    return list(distill_each(postings, store, distiller, on_failure))
