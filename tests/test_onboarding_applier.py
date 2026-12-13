@@ -12,10 +12,11 @@ from cvflow.onboarding.bundle import FORM_FIELD_KEYS, PROFILE_DOC_KEYS, Candidat
 from cvflow.resume import ResumeTailor, parse_master
 
 REPO = Path(__file__).resolve().parent.parent
+DATA = REPO / "src" / "cvflow" / "data"
 
 
 def _bundle() -> CandidateBundle:
-    ex = yaml.safe_load((REPO / "config.example.yaml").read_text())
+    ex = yaml.safe_load((REPO / "src" / "cvflow" / "data" / "config.example.yaml").read_text())
     discovery = {**ex["discovery"], "search_terms": ["devops engineer"]}
     preferences = {**ex["preferences"], "prefer_roles": {"devops": 0.9}}
     block = (
@@ -43,8 +44,8 @@ def _bundle() -> CandidateBundle:
 
 def _repo(tmp_path: Path, *, config: bool = False) -> Path:
     (tmp_path / "resume.template").mkdir()
-    shutil.copy(REPO / "resume.template" / "master.tex", tmp_path / "resume.template")
-    example = yaml.safe_load((REPO / "config.example.yaml").read_text())
+    shutil.copy(DATA / "resume.template" / "master.tex", tmp_path / "resume.template")
+    example = yaml.safe_load((REPO / "src" / "cvflow" / "data" / "config.example.yaml").read_text())
     (tmp_path / "config.example.yaml").write_text(yaml.safe_dump(example))
     if config:
         example["telegram"]["bot_token"] = "SECRET-TOKEN"  # noqa: S105
@@ -85,7 +86,7 @@ def test_partial_generated_sections_keep_template_defaults(tmp_path: Path) -> No
     b.preferences["prefer_roles"] = {"platform": 0.8}
     apply_bundle(b, repo)
     cfg: dict[str, Any] = yaml.safe_load((repo / "config.yaml").read_text())
-    example = yaml.safe_load((REPO / "config.example.yaml").read_text())
+    example = yaml.safe_load((REPO / "src" / "cvflow" / "data" / "config.example.yaml").read_text())
     assert cfg["discovery"]["search_terms"] == ["platform engineer"]
     assert cfg["discovery"]["sites"] == example["discovery"]["sites"]
     assert cfg["preferences"]["prefer_roles"] == {"platform": 0.8}
@@ -99,7 +100,7 @@ def test_generated_null_keeps_the_existing_value(tmp_path: Path) -> None:
     b.preferences["min_ctc_lpa"] = None
     apply_bundle(b, repo)
     cfg: dict[str, Any] = yaml.safe_load((repo / "config.yaml").read_text())
-    example = yaml.safe_load((REPO / "config.example.yaml").read_text())
+    example = yaml.safe_load((REPO / "src" / "cvflow" / "data" / "config.example.yaml").read_text())
     assert cfg["preferences"]["min_ctc_lpa"] == example["preferences"]["min_ctc_lpa"]
 
 
@@ -112,7 +113,7 @@ def test_wrong_shaped_or_unknown_generated_keys_are_ignored(tmp_path: Path) -> N
     b.preferences["min_ctc_lpa"] = "seven"
     res = apply_bundle(b, repo)
     cfg: dict[str, Any] = yaml.safe_load((repo / "config.yaml").read_text())
-    example = yaml.safe_load((REPO / "config.example.yaml").read_text())
+    example = yaml.safe_load((REPO / "src" / "cvflow" / "data" / "config.example.yaml").read_text())
     assert cfg["discovery"]["locations"] == example["discovery"]["locations"]
     assert "invented_knob" not in cfg["discovery"]
     assert cfg["preferences"]["min_ctc_lpa"] == example["preferences"]["min_ctc_lpa"]
@@ -154,7 +155,7 @@ def test_weights_that_do_not_sum_to_one_keep_the_defaults(tmp_path: Path) -> Non
     b.preferences["fit_weight"] = 0.2
     res = apply_bundle(b, repo)
     cfg: dict[str, Any] = yaml.safe_load((repo / "config.yaml").read_text())
-    example = yaml.safe_load((REPO / "config.example.yaml").read_text())
+    example = yaml.safe_load((REPO / "src" / "cvflow" / "data" / "config.example.yaml").read_text())
     assert cfg["preferences"]["fit_weight"] == example["preferences"]["fit_weight"]
     assert cfg["preferences"]["comp_weight"] == example["preferences"]["comp_weight"]
     assert "preferences.fit_weight" in res.ignored

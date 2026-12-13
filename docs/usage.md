@@ -50,7 +50,7 @@ tailored stays as history and does not expire.
 
 Most of how the bot behaves lives in `config.yaml`: which boards and search terms it uses, your
 salary floor and years of experience, how much weight fit gets versus pay, and which role families
-to surface first. `config.example.yaml` explains each setting. After you change it, restart the
+to surface first. `src/cvflow/data/config.example.yaml` explains each setting. After you change it, restart the
 bot:
 
 ```bash

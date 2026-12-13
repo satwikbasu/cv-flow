@@ -1,6 +1,6 @@
 .env
 config.yaml
-data/
+/data/
 logs/
 .venv/
 __pycache__/

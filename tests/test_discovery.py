@@ -770,6 +770,19 @@ def test_fit_floor_never_empties_the_list_when_ranking_failed():
     assert len(result["M"]) == 3 and "low fit" not in result["_dropped"]
 
 
+def test_max_total_keeps_the_best_jobs_across_both_cohorts_and_persists_only_those():
+    fits = {"linkedin:1": 85, "linkedin:2": 25, "linkedin:3": 60, "linkedin:4": 70}
+    store = ApplicationStore(":memory:")
+    result = _paid_cohort_service(store, fits, max_total=2).discover()
+    assert _all_ids(result) == {"linkedin:1", "linkedin:4"}  # best fit, even from the N cohort
+    assert {a.job_id for a in store.list_by_status(Status.DISCOVERED)} == _all_ids(result)
+
+
+def test_max_total_still_returns_jobs_when_ranking_is_unavailable():
+    result = _paid_cohort_service(ApplicationStore(":memory:"), None, max_total=2).discover()
+    assert len(_all_ids(result)) == 2
+
+
 # --- revenue-share postings count as commission-only ---
 
 _COMMISSION_RULE = [{"field": "red_flags", "contains_any": ["commission_only"]}]

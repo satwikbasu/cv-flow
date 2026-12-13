@@ -131,7 +131,8 @@ async def on_document(update: Any, context: Any) -> None:
     tg_file = await doc.get_file()
     await tg_file.download_to_drive(dest)
     if phase == "awaiting_reply_doc":
-        await _run(message, services, context, reply_text=dest.read_text(errors="replace"))
+        text = dest.read_text(encoding="utf-8", errors="replace")
+        await _run(message, services, context, reply_text=text)
         return
     state["files"].append(str(dest))
     await message.reply_text(f"✅ Got {name}. Send more, or type done.")
@@ -157,7 +158,7 @@ async def _ask_next(message: Any, services: Services, context: Any, state: dict[
         return
     path = Path(state["upload_dir"]) / "prompt.txt"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(prompt)
+    path.write_text(prompt, encoding="utf-8")
     state["phase"] = "awaiting_reply_doc"
     with path.open("rb") as fh:
         await message.reply_document(document=fh, filename=path.name)

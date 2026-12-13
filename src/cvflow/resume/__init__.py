@@ -15,6 +15,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -85,10 +86,15 @@ def _bare(text: str, ch: str) -> int:
     return sum(1 for i, c in enumerate(text) if c == ch and (i == 0 or text[i - 1] != "\\"))
 
 
+# No console window flashing up on Windows when the app runs Tectonic.
+NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0  # CREATE_NO_WINDOW
+
+
 def _tectonic(args: list[str]) -> subprocess.CompletedProcess[str]:
     try:
         return subprocess.run(  # noqa: S603 (fixed arg list, no shell)
-            args, capture_output=True, text=True, timeout=_COMPILE_TIMEOUT
+            args, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=_COMPILE_TIMEOUT, creationflags=NO_WINDOW,
         )
     except subprocess.TimeoutExpired as exc:
         raise CompileError(f"tectonic took longer than {_COMPILE_TIMEOUT}s") from exc
@@ -129,7 +135,7 @@ class Master:
 def parse_master(root: str | Path) -> Master:
     """Parse the modular ``master.tex`` into ordered sections + selectable projects."""
     root = Path(root)
-    master_tex = (root / "master.tex").read_text()
+    master_tex = (root / "master.tex").read_text(encoding="utf-8")
     order: list[str] = []
     sections: dict[str, Section] = {}
     for name in _INPUT_RE.findall(master_tex):
@@ -137,16 +143,18 @@ def parse_master(root: str | Path) -> Master:
             continue  # nested per-project inputs are handled below
         order.append(name)
         sections[name] = Section(
-            name=name, content=(root / "sections" / f"{name}.tex").read_text()
+            name=name, content=(root / "sections" / f"{name}.tex").read_text(encoding="utf-8")
         )
     projects: list[Project] = []
     projects_tex = root / "sections" / "projects.tex"
     if projects_tex.exists():
-        for pid in _PROJECT_INPUT_RE.findall(projects_tex.read_text()):
+        for pid in _PROJECT_INPUT_RE.findall(projects_tex.read_text(encoding="utf-8")):
             projects.append(
                 Project(
                     project_id=pid,
-                    content=(root / "sections" / "projects" / f"{pid}.tex").read_text(),
+                    content=(root / "sections" / "projects" / f"{pid}.tex").read_text(
+                        encoding="utf-8"
+                    ),
                 )
             )
     return Master(root=root, section_order=order, sections=sections, projects=projects)
@@ -449,7 +457,7 @@ class ResumeTailor:
         """Return a full compilable .tex: preamble + the name/contact heading + reordered
         body inputs. The heading (between ``\\begin{document}`` and the first section input)
         is always kept, whatever sections the plan selects."""
-        master_tex = (self._master.root / "master.tex").read_text()
+        master_tex = (self._master.root / "master.tex").read_text(encoding="utf-8")
         marker = "\\begin{document}"
         begin = master_tex.index(marker)
         preamble = master_tex[:begin]
@@ -494,7 +502,7 @@ class ResumeTailor:
         outdir = Path(outdir)
         outdir.mkdir(parents=True, exist_ok=True)
         tailored_path = self._master.root / f"{stem}.tex"
-        tailored_path.write_text(self.tailored_document(plan))
+        tailored_path.write_text(self.tailored_document(plan), encoding="utf-8")
         try:
             result = _tectonic(
                 ["tectonic", "-X", "compile", "--untrusted", str(tailored_path),

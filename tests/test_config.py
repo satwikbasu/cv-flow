@@ -6,6 +6,8 @@ import yaml
 
 from cvflow.config import ConfigError, load_config
 
+EXAMPLE = Path(__file__).parent.parent / "src" / "cvflow" / "data" / "config.example.yaml"
+
 
 def _valid() -> dict[str, Any]:
     return {
@@ -141,7 +143,7 @@ def test_extra_body_parsed_and_validated(tmp_path: Path) -> None:
 
 
 def test_example_config_parses() -> None:
-    cfg = load_config(Path(__file__).parent.parent / "config.example.yaml")
+    cfg = load_config(EXAMPLE)
     assert cfg.llm.distillation.model == "openai/gpt-oss-120b"
     assert cfg.llm.tailoring.provider == "groq"
     # gpt-oss on Groq accepts only low/medium/high; anything else is a 400 on every call.
@@ -150,7 +152,7 @@ def test_example_config_parses() -> None:
 
 
 def test_min_fit_score_defaults_to_30_and_can_be_turned_off(tmp_path: Path) -> None:
-    data = yaml.safe_load((Path(__file__).parent.parent / "config.example.yaml").read_text())
+    data = yaml.safe_load(EXAMPLE.read_text())
     data["preferences"].pop("min_fit_score", None)
     assert load_config(_write(tmp_path, data)).preferences.min_fit_score == 30
     data["preferences"]["min_fit_score"] = 0

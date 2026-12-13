@@ -13,7 +13,7 @@ from typing import Any
 from cvflow.onboarding import OnboardingError
 from cvflow.onboarding.backends import GenerationBackend
 from cvflow.onboarding.prompt import build_fix_prompt
-from cvflow.resume import parse_master
+from cvflow.resume import NO_WINDOW, parse_master
 
 _COMPILE_TIMEOUT = 180  # seconds; a hung compile is one failed attempt, not a stuck bot
 
@@ -30,7 +30,7 @@ class CompileOutcome:
 def _excerpt(out: Path, root: Path, stderr: str) -> str:
     for log in (out / "master.log", root / "master.log"):
         if log.exists():
-            lines = log.read_text(errors="replace").splitlines()
+            lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
             keep: list[str] = []
             for i, line in enumerate(lines):
                 if line.startswith("!"):
@@ -43,7 +43,7 @@ def _excerpt(out: Path, root: Path, stderr: str) -> str:
 
 def _tex_files(root: Path) -> dict[str, str]:
     return {
-        p.relative_to(root).as_posix(): p.read_text()
+        p.relative_to(root).as_posix(): p.read_text(encoding="utf-8")
         for p in sorted(root.rglob("*.tex"))
     }
 
@@ -72,7 +72,7 @@ def _write_repairs(root: Path, files: dict[str, str]) -> None:
         if not target.is_relative_to(base):
             raise OnboardingError(f"repair tried to write outside the resume tree: {name}")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(body)
+        target.write_text(body, encoding="utf-8")
 
 
 def compile_with_repair(
@@ -95,7 +95,10 @@ def compile_with_repair(
                      "-o", str(out), str(root / "master.tex")],
                     capture_output=True,
                     text=True,
+                    encoding="utf-8",
+                    errors="replace",
                     timeout=_COMPILE_TIMEOUT,
+                    creationflags=NO_WINDOW,
                 )
             except subprocess.TimeoutExpired:
                 res = SimpleNamespace(
@@ -120,5 +123,5 @@ def compile_with_repair(
                 parse_master(root)
             except Exception as exc:
                 raise OnboardingError(f"repair broke the resume structure: {exc}") from exc
-    (root / "ONBOARDING_FLAGGED.txt").write_text(excerpt + "\n")
+    (root / "ONBOARDING_FLAGGED.txt").write_text(excerpt + "\n", encoding="utf-8")
     return CompileOutcome(False, attempts, excerpt, True)

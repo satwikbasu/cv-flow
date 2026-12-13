@@ -60,7 +60,7 @@ def parse_resume(path: str | Path) -> ParsedResume:
         return ParsedResume(_pdf_text(p), "pdf", [])
     if ext == ".docx":
         return ParsedResume(_docx_text(p), "docx", [])
-    text = p.read_text()
+    text = p.read_text(encoding="utf-8")
     if not text.strip():
         raise ResumeParseError(f"{p.name} is empty")
     return ParsedResume(text, "text", [])

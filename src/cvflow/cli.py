@@ -55,7 +55,7 @@ def _onboard(
     ns = ap.parse_args(args)
     facts: dict[str, str] = {}
     if ns.facts:
-        loaded = yaml.safe_load(Path(ns.facts).read_text())  # JSON is valid YAML
+        loaded = yaml.safe_load(Path(ns.facts).read_text(encoding="utf-8"))  # JSON is valid YAML
         if not isinstance(loaded, dict):
             raise SystemExit("--facts must be a YAML/JSON mapping")
         facts = {str(k): str(v) for k, v in loaded.items()}
@@ -71,29 +71,33 @@ def _onboard(
         except ResumeParseError as exc:
             raise SystemExit(f"Could not read your resume: {exc}") from exc
         if ns.prompt_out:
-            Path(ns.prompt_out).write_text(prompt)
+            Path(ns.prompt_out).write_text(prompt, encoding="utf-8")
         else:
             echo(prompt)
         echo("Paste the model's JSON reply into a file and re-run with --reply-in that_file")
         return
     cfg = None
     if backend is None:  # pragma: no cover (real config path; tests inject backend)
-        from cvflow.app.main import _chat_client
         from cvflow.config import load_config
+        from cvflow.engine import chat_client, frontier_provider
 
         cfg = load_config(ns.config)
         if ns.manual:
-            backend = manual_chain(lambda _p: None, lambda: Path(ns.reply_in).read_text())
+            backend = manual_chain(
+            lambda _p: None, lambda: Path(ns.reply_in).read_text(encoding="utf-8"),
+            )
         else:
             fr = cfg.onboarding.frontier
             clients: Any = (
-                _chat_client(cfg.llm.tailoring),
-                _chat_client(cfg.llm.distillation),
-                _chat_client(_frontier_provider(fr)) if fr is not None else None,
+                chat_client(cfg.llm.tailoring),
+                chat_client(cfg.llm.distillation),
+                chat_client(frontier_provider(fr)) if fr is not None else None,
             )
             backend = auto_chain(cfg.onboarding, *clients)
     elif ns.manual:
-        backend = manual_chain(lambda _p: None, lambda: Path(ns.reply_in).read_text())
+        backend = manual_chain(
+            lambda _p: None, lambda: Path(ns.reply_in).read_text(encoding="utf-8"),
+            )
     outcome = run_onboard_fn(
         files,
         backend=backend,
@@ -112,17 +116,10 @@ def _onboard(
         raise SystemExit(2)
 
 
-def _frontier_provider(fr: Any) -> Any:  # pragma: no cover (real config path)
-    from cvflow.config import ProviderConfig
-
-    # Frontier config carries no rate limit; 30 RPM is a conservative client-side cap.
-    return ProviderConfig(fr.provider, fr.api_key, fr.base_url, fr.model, 30)
-
-
 def main(
     argv: list[str] | None = None,
     *,
-    services: object | None = None,
+    services: Any = None,
     echo: Callable[[str], None] = print,
     onboard_backend: Any = None,
     run_onboard_fn: Callable[..., Any] = run_onboard,
@@ -142,16 +139,14 @@ def main(
         )
         return
     if services is None:  # pragma: no cover (real config path; tests inject services)
-        from cvflow.app.main import NotOnboardedError, build_services
         from cvflow.config import load_config
+        from cvflow.engine import NotOnboardedError, build_engine
+        from cvflow.plan import UNLIMITED
 
-        try:
-            services = build_services(load_config(config_path), config_path=config_path)
-        except NotOnboardedError as exc:
-            raise SystemExit(str(exc)) from exc
-    from cvflow.app.commands import Services
-
-    assert isinstance(services, Services)  # noqa: S101 (narrow the injected type)
+        engine = build_engine(load_config(config_path), config_path, limits=UNLIMITED)
+        if not engine.ready:
+            raise SystemExit(NotOnboardedError.MESSAGE)
+        services = engine
 
     command = args[0]
     if command == "discover":

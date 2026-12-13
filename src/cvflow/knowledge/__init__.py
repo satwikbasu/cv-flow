@@ -29,7 +29,7 @@ class KnowledgeBase:
             if md.name.endswith(".example.md") or md.name == "README.md":
                 continue
             key = md.relative_to(profile_dir).with_suffix("").as_posix()
-            documents[key] = md.read_text()
+            documents[key] = md.read_text(encoding="utf-8")
 
         ff_path = Path(form_fields_path) if form_fields_path else profile_dir / "form_fields.json"
         return cls(documents=documents, form_fields=FormFields.load(ff_path))

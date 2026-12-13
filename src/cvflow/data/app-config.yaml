@@ -1,0 +1,67 @@
+# cv-flow settings for the desktop and web app. The app edits this file for you.
+# Your API key is stored here, so keep the file private.
+
+schedule:
+  daily_discovery_time: "08:00"
+  timezone: "Asia/Kolkata"
+  heartbeat_interval_minutes: 0
+
+discovery:
+  search_terms: ["software engineer"]
+  locations: ["India", "Remote"]
+  sites: ["feeds"]                     # company career pages and open job boards
+  results_wanted_per_site: 25
+  hours_old: 72
+  country_indeed: "india"
+  linkedin_fetch_description: false
+  max_distill_per_cohort: 20
+  top_n_per_cohort: 5
+  reconsider_discovered: false
+  retention_days: 21
+
+preferences:
+  yoe_have: 2
+  min_ctc_lpa: 0
+  top_ctc_lpa: 20
+  yoe_buffer: 1
+  exclude_title_keywords: ["senior", "sr.", "principal", "manager", "director", "vp"]
+  fit_weight: 0.70
+  comp_weight: 0.30
+  min_fit_score: 30
+  prefer_roles: {}
+  exclude_when:
+    - {field: seniority_signal, contains_any: ["senior", "lead"]}
+    - {field: min_years_required, greater_than: 3}
+    - {field: country, equals: "other"}
+    - {field: red_flags, contains_any: ["unpaid", "commission_only", "scam"]}
+
+llm:
+  distillation:
+    provider: "groq"
+    api_key: ""
+    base_url: "https://api.groq.com/openai/v1"
+    model: "openai/gpt-oss-120b"
+    max_requests_per_minute: 30
+    extra_body: {reasoning_effort: "low"}
+  tailoring:
+    provider: "groq"
+    api_key: ""
+    base_url: "https://api.groq.com/openai/v1"
+    model: "openai/gpt-oss-120b"
+    max_requests_per_minute: 30
+    extra_body: {reasoning_effort: "low"}
+
+resume:
+  master_tex_path: "resume/master.tex"
+  output_dir: "data/resumes"
+  latex_compiler: "tectonic"
+  use_jd_analysis: false
+  max_projects: 2
+  rephrase: false
+
+storage:
+  db_path: "data/cvflow.db"
+  form_fields_path: "profile/form_fields.json"
+
+profile:
+  knowledge_base_dir: "profile"

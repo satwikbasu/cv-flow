@@ -82,7 +82,7 @@ def test_traversal_rejected(tmp_path: Path) -> None:
 def test_real_tectonic_repair(tmp_path: Path) -> None:
     root = tmp_path / "resume"
     (root / "sections").mkdir(parents=True)
-    tpl = (REPO / "resume.template" / "master.tex").read_text()
+    tpl = (REPO / "src" / "cvflow" / "data" / "resume.template" / "master.tex").read_text()
     master = tpl.replace("%__HEADING__", "Test").replace(
         "%__SECTIONS__", "\\input{sections/skills.tex}"
     )

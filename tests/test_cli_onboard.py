@@ -63,8 +63,8 @@ def test_manual_with_reply_builds_manual_backend(tmp_path: Path) -> None:
 
 
 def _spy_config(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
-    import cvflow.app.main as app_main
     import cvflow.config as config_mod
+    import cvflow.engine as engine_mod
     from cvflow.app.commands import Services
     from cvflow.storage import ApplicationStore
 
@@ -74,7 +74,7 @@ def _spy_config(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
         seen.append(("load", str(path)))
         return "CFG"
 
-    def fake_build(cfg: Any, config_path: str = "config.yaml") -> Services:
+    def fake_build(cfg: Any, config_path: str = "config.yaml", **_kw: Any) -> Services:
         seen.append(("build", config_path))
         return Services(
             store=ApplicationStore(":memory:"),
@@ -85,7 +85,7 @@ def _spy_config(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
         )
 
     monkeypatch.setattr(config_mod, "load_config", fake_load)
-    monkeypatch.setattr(app_main, "build_services", fake_build)
+    monkeypatch.setattr(engine_mod, "build_engine", fake_build)
     return seen
 
 

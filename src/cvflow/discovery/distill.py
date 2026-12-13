@@ -22,7 +22,7 @@ __all__ = ["Crux", "Salary", "Distiller", "distill_all", "DISTILL_VERSION"]
 
 # Bump whenever the distill prompt or Crux schema changes, invalidates cached cruxes so the new
 # extraction takes effect without a manual cache wipe.
-DISTILL_VERSION = "4"
+DISTILL_VERSION = "5"
 
 
 class Salary(BaseModel):
@@ -33,15 +33,20 @@ class Salary(BaseModel):
 
 
 ROLE_FAMILIES: tuple[str, ...] = (
-    "devops", "sre", "platform", "infra", "backend", "fullstack",
-    "frontend", "network", "sysadmin", "data", "security", "other",
+    "devops", "sre", "platform", "infra", "backend", "fullstack", "frontend", "mobile",
+    "network", "sysadmin", "data", "ml", "security", "qa", "support", "product", "design",
+    "marketing", "content", "sales", "finance", "hr", "operations", "legal", "education",
+    "healthcare", "other",
 )
 
 
 class Crux(BaseModel):
     job_id: str
-    role_family: Literal["devops", "sre", "platform", "infra", "backend", "fullstack",
-                         "frontend", "network", "sysadmin", "data", "security", "other"]
+    role_family: Literal["devops", "sre", "platform", "infra", "backend", "fullstack", "frontend",
+                         "mobile", "network", "sysadmin", "data", "ml", "security", "qa",
+                         "support", "product", "design", "marketing", "content", "sales",
+                         "finance", "hr", "operations", "legal", "education", "healthcare",
+                         "other"]
     seniority_signal: Literal["fresher", "junior", "mid", "senior", "lead", "unknown"]
     min_years_required: int | None
     max_years_required: int | None
@@ -65,10 +70,13 @@ _PREAMBLE = (
     "- Use ONLY facts present in the text. If a fact is not stated, output null "
     "(or \"unknown\" for enums).\n"
     "- NEVER infer or estimate salary or years of experience.\n"
-    "- role_family: classify from the DESCRIPTION, not the title. Be STRICT, only use a "
-    "specific family when the role genuinely IS that. Map: customer/technical SUPPORT or "
-    "helpdesk -> other; manual QA / test / SDET -> other; ERP/CRM functional or developer "
-    "(Odoo, SAP, Salesforce, Dynamics, ServiceNow) -> other; pure data-entry/ops -> other. "
+    "- role_family: the family of the day-to-day work, from the DESCRIPTION, not the title. Be "
+    "STRICT, only use a family when the role genuinely IS that. Map: customer/technical support "
+    "or helpdesk -> support; manual QA / test / SDET -> qa; data analyst, BI, data engineer -> "
+    "data; machine learning or AI engineer -> ml; business development, account manager -> "
+    "sales; accounting, audit, tax, banking -> finance; recruiting -> hr; logistics, admin, "
+    "data entry, back office -> operations; writing, editing, social posts -> content; ERP/CRM "
+    "functional or developer (Odoo, SAP, Salesforce, Dynamics, ServiceNow) -> other. "
     "devops/sre/platform/infra/sysadmin/backend ONLY for genuine engineering roles in those "
     "areas.\n"
     "- seniority_signal: classify from the DESCRIPTION, not just the title.\n"
