@@ -900,7 +900,7 @@ def test_feeds_run_once_without_throttle_and_scams_are_dropped() -> None:
 
     def feeds(**kw):
         calls.append(kw)
-        return [_row("1", site="himalayas", description="Pay a registration fee of Rs 999 to join."),
+        return [_row("1", site="himalayas", description="Pay a registration fee of Rs 99 to join."),
                 _row("2", site="lever", description="Build things.")]
 
     svc = _two_stage_service(
