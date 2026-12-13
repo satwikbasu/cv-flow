@@ -6,8 +6,6 @@ import os
 import stat
 import sys
 
-import pytest
-
 from cvflow.ui import auth, words
 
 
@@ -67,23 +65,6 @@ def test_changing_the_password_signs_everyone_out(tmp_path):
     assert not a.valid(token) and a.check("two")[0] and not a.check("one")[0]
 
 
-def test_progress_lines_are_mapped_and_have_no_emoji():
-    lines = [
-        "📡 Scraped 312 raw postings in 5s",
-        "🧹 20 candidates after prefilter + dedup (from 90 unique postings)",
-        "🧪 Distilled 18/20 JDs in 30s",
-        "📊 Cohorts: 💰3 stated-pay · 📋4 no-pay",
-        "✂️ Showing the best 5 of 7 ranked jobs",
-    ]
-    stages = [words.search_stage(line) for line in lines]
-    assert stages[0].startswith("Removing duplicates")
-    assert stages[1] == "Reading the job posts"
-    assert stages[2] == stages[3] == "Ranking jobs against your résumé"
-    assert stages[4] == "Picking the best matches"
-    assert all(ord(c) < 0x2190 or c in "·₹é" for s in stages for c in s)
-    assert words.scraped_count(lines[0]) == 312 and words.scraped_count(lines[1]) is None
-    assert words.clean("⚠️ Daily  run 🗞️ ok") == "Daily run ok"
-
 
 def test_onboard_stages():
     assert [words.onboard_stage(m) for m in (
@@ -121,25 +102,28 @@ def test_flags_read_defensively_and_sort_danger_first():
     assert words.flags_of(Bad()) == []
 
 
-def test_filtered_list_puts_likely_scams_first():
-    groups = words.filter_groups([
-        ("low pay", "Analyst @ Acme", "3 LPA < 6"),
-        ("red flag", "Easy money @ Quick Co", "asks for a fee"),
-        ("low pay", "Clerk @ Beta", "2 LPA < 6"),
-        ("capped", "(summary)", "5 more"),
+def test_posts_are_sorted_into_trays_with_a_plain_reason():
+    trays, unread = words.taken_out([
+        ["likely scam", "Typing @ Easy Cash", "It asks you to pay a fee."],
+        ["low pay", "Clerk @ Stores @ Home", "3.0 LPA < 6"],
+        ["wrong stack", "Engineer @ Redwood", "missing spark, scala"],
+        ["other filter", "Director @ Summit", "excluded title keyword"],
+        ["already seen", "Analyst @ Cobalt", "already shown before"],
+        ["distill failed", "Analyst @ Broken", "LLMError: x"],
+        ["capped", "(summary)", "12 jobs beyond the distill cap (not distilled this run)"],
     ])
-    assert groups[0][1] is True and groups[0][0].startswith("Looks like a scam")
-    assert groups[1][0] == "Pay below your minimum" and len(groups[1][2]) == 2
-    assert groups[1][2][0] == "Analyst at Acme: 3 lakh, under your minimum of 6"
-    assert len(groups) == 2
+    assert trays["scam"] == [{"title": "Typing", "company": "Easy Cash",
+                              "why": "It asks you to pay a fee."}]
+    assert trays["pay"][0]["title"] == "Clerk @ Stores"
+    assert trays["pay"][0]["why"] == "3.0 lakh, under your minimum of 6."
+    assert trays["skills"][0]["why"] == "Asks for spark, scala."
+    assert trays["level"][0]["why"] == "The title is above your level."
+    assert trays["other"][0]["why"] == "Already shown before."
+    assert unread == 13
 
 
-def test_share_link_and_pay():
-    url = words.whatsapp_url("Analyst", "Acme", "https://x.test/1")
-    assert url.startswith("https://wa.me/?text=") and "cv-flow" in url and "%0A" in url
-    assert words.pay_text(12) == "₹12 lakh a year" and words.pay_text(None) == "Pay not stated"
-
-
-@pytest.mark.parametrize("secs,out", [(5, "5 seconds"), (125, "2 min 5 s")])
-def test_elapsed(secs, out):
-    assert words.elapsed(secs) == out
+def test_one_place_on_the_map_can_be_several_towns():
+    towns = words.engine_places(["Delhi NCR", "Remote"])
+    assert towns == ["Delhi", "Gurugram", "Noida", "Remote"]
+    assert words.shown_places(towns) == ["Delhi NCR", "Remote"]
+    assert words.shown_places(["Delhi", "Pune"]) == ["Delhi", "Pune"]

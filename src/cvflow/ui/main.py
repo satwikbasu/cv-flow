@@ -5,22 +5,18 @@ from __future__ import annotations
 import logging
 import sys
 from collections.abc import Callable
-from importlib import resources
 from pathlib import Path
 from typing import IO, Any
 
-import flet as ft
-
 from cvflow import home as home_mod
 from cvflow.app.logs import configure_logging
-from cvflow.ui.app import App
 from cvflow.ui.auth import ServerAuth
+from cvflow.ui.server import make_app
 from cvflow.ui.state import State
 
 __all__ = ["asgi_app", "desktop", "make_state", "serve", "set_password"]
 
 log = logging.getLogger("cvflow.ui")
-ASSETS = str(resources.files("cvflow") / "ui" / "assets")
 
 
 class AlreadyRunning(SystemExit):
@@ -71,40 +67,30 @@ def make_state(*, web: bool, build: Callable[..., Any] | None = None, **kw: Any)
     return state
 
 
-def _page_main(state: State) -> Callable[[ft.Page], Any]:
-    async def main(page: ft.Page) -> None:
-        await App(page, state).start()
-
-    return main
-
-
 def desktop() -> None:
     """Open cv-flow in its own window."""
+    from cvflow.ui import window
+
     home = home_mod.prepare(home_mod.data_home())
     try:
         _guard = hold_home(home)
     except AlreadyRunning as exc:
+        if window.open_running(home):
+            return
         _tell(str(exc))
         raise SystemExit(1) from None
-    state = make_state(web=False)
-    ft.run(
-        _page_main(state), assets_dir=ASSETS, view=ft.AppView.FLET_APP,
-    )
+    try:
+        window.run(make_state(web=False))
+    except Exception as exc:
+        log.exception("the app stopped")
+        _tell(f"cv-flow could not start: {exc}")
+        raise SystemExit(1) from exc
     del _guard
 
 
 def asgi_app(state: State) -> Any:
-    """The web app as an ASGI application (uvicorn serves it).
-
-    No upload folder is given, so there is no upload address to protect: a chosen résumé arrives
-    over the logged-in connection.
-    """
-    import flet_web.fastapi as flet_fastapi
-
-    return flet_fastapi.app(
-        _page_main(state), no_cdn=True, assets_dir=ASSETS, app_name="cv-flow",
-        session_timeout_seconds=3600,
-    )
+    """The password-protected web app as an ASGI application (uvicorn serves it)."""
+    return make_app(state)
 
 
 def _is_loopback(host: str) -> bool:

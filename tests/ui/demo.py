@@ -63,6 +63,56 @@ _POST = (
 )
 
 
+_HEAD = (r"\begin{center}\textbf{\Huge Asha Menon} \\ \vspace{1pt} "
+         r"asha@example.com $|$ Bengaluru, India\end{center}")
+_WORK = r"""\section{Experience}
+\resumeSubHeadingListStart
+\resumeSubheading{Data analyst}{2024 -- Present}{Northwind Traders}{Bengaluru}
+\resumeItemListStart
+\resumeItem{Wrote SQL reports that teams used to plan each week}
+\resumeItem{Built dashboards for sales and operations leads}
+\resumeItemListEnd
+\resumeSubheading{Junior analyst}{2023 -- 2024}{Contoso Foods}{Kochi}
+\resumeItemListStart
+\resumeItem{Shared monthly findings with managers and their teams}
+\resumeItemListEnd
+\resumeSubHeadingListEnd
+"""
+_REST = r"""\section{Skills}
+\textbf{Data}: SQL, Excel, Power BI, Python \\ \textbf{Working with people}: Stakeholder reporting
+\section{Education}
+\resumeSubheading{B.Sc. Statistics}{2020 -- 2023}{Example College}{Kochi}
+"""
+REWORDED = {
+    "Wrote SQL reports that teams used to plan each week":
+        "Wrote the SQL behind the weekly planning reports business teams relied on",
+    "Built dashboards for sales and operations leads":
+        "Built and looked after business intelligence dashboards for sales and operations leads",
+}
+SKILLS = ["sql", "excel", "power bi", "python", "dashboards", "stakeholder reporting"]
+_ASKED = {
+    "lantern": ["sql", "dashboards", "stakeholder reporting"], "brightpath": ["sql", "power bi"],
+    "cobalt": ["sql", "stakeholder reporting"], "marigold": ["sql", "dbt", "airflow"],
+    "fernhill": ["excel", "dashboards"],
+}
+
+
+def write_resume(root: Path) -> None:
+    """A small profile and master résumé, in the shape the real setup writes them."""
+    template = (root / "resume.template" / "master.tex").read_text(encoding="utf-8")
+    (root / "resume" / "sections").mkdir(parents=True, exist_ok=True)
+    (root / "resume" / "sections" / "experience.tex").write_text(_WORK, encoding="utf-8")
+    (root / "resume" / "sections" / "rest.tex").write_text(_REST, encoding="utf-8")
+    (root / "resume" / "master.tex").write_text(
+        template.replace("%__HEADING__", _HEAD).replace(
+            "%__SECTIONS__", "\\input{sections/experience.tex}\n\\input{sections/rest.tex}"),
+        encoding="utf-8")
+    (root / "profile").mkdir(exist_ok=True)
+    (root / "profile" / "candidate_skills.yaml").write_text(
+        json.dumps({"skills": SKILLS}), encoding="utf-8")
+    (root / "profile" / "ok").write_text("ok", encoding="utf-8")
+
+
 NOTES = ("Moved your SQL dashboard project to the top. 🔝\n"
          "Reworded 3 bullets to use the post's words.\nKept every number as it was.")
 
@@ -96,6 +146,16 @@ def tiny_pdf(title: str) -> bytes:
     return out
 
 
+DROPPED = [
+    ("likely scam", "Typing work from home @ Easy Cash Co",
+     "It asks you to pay a fee or deposit. Real employers do not."),
+    ("low pay", "Clerk @ Greenfield Stores", "3.0 LPA < 6"),
+    ("low pay", "Data intern @ Oakridge Mills", "2.4 LPA < 6"),
+    ("wrong stack", "Spark engineer @ Redwood Data", "missing spark, scala"),
+    ("too senior", "Lead analyst @ Summit Bank", "seniority_signal contains_any ['lead']"),
+]
+
+
 class DemoOnboard:
     def __init__(self, root: Path, pause: float) -> None:
         self.root, self.pause = root, pause
@@ -107,8 +167,7 @@ class DemoOnboard:
                      "compiling resume..."):
             say(line)
             time.sleep(self.pause)
-        (self.root / "profile").mkdir(exist_ok=True)
-        (self.root / "profile" / "ok").write_text("ok", encoding="utf-8")
+        write_resume(self.root)
         pdf = self.root / "data" / "resumes" / "onboarding.pdf"
         pdf.parent.mkdir(parents=True, exist_ok=True)
         pdf.write_bytes(tiny_pdf(f"{PERSONA['name']} - {PERSONA['role']}"))
@@ -152,34 +211,40 @@ class DemoEngine:
                 cohort="M" if lpa else "N", ctc_lpa=lpa,
                 flags=json.dumps(_FLAGS.get(key, [])))
             self.store.set_jd_text(jid, _POST)
+            self.store.save_crux(jid, json.dumps({"must_have_skills": _ASKED[key]}))
         self.store.set_digest_slots(ids)
         if tailored:
             self.tailor(job_id(tailored), count=False)
         return ids
 
     def discover(self, progress: Callable[[str], None] | None = None,
-                 on_message: Callable[[str], None] | None = None) -> DiscoverOutcome:
-        say = progress or (lambda _m: None)
+                 on_message: Callable[[str], None] | None = None,
+                 on_event: Callable[[dict[str, Any]], None] | None = None) -> DiscoverOutcome:
+        say = on_event or (lambda _e: None)
         self.usage.check("run")
-        say("📡 Scraped 46 raw postings in 5s")
-        time.sleep(self.pause)
-        say("🧹 23 candidates after prefilter + dedup (from 41 unique postings)")
-        time.sleep(self.pause)
-        say("🧪 Distilled 20/20 JDs in 30s")
-        time.sleep(self.pause)
-        say("📊 Cohorts: 💰4 stated-pay · 📋3 no-pay")
-        time.sleep(self.pause)
+        time.sleep(self.pause * 2)
+        say({"kind": "in", "n": 46})
+        dropped = [DropRecord(*d) for d in DROPPED]
+        for d in dropped[1:3]:
+            say({"kind": "out", "bucket": d.bucket, "label": d.label, "detail": d.detail})
+            time.sleep(self.pause)
+        rest = [dropped[0], *dropped[3:]]
+        say({"kind": "total", "n": len(_JOBS) + len(rest)})
+        for k in range(max(len(_JOBS), len(rest))):
+            if k < len(_JOBS):
+                _key, company, role, *_x, place = _JOBS[k]
+                time.sleep(self.pause)
+                say({"kind": "read", "title": role, "company": company})
+                say({"kind": "pass", "title": role, "company": company, "place": place})
+            if k < len(rest):
+                d = rest[k]
+                time.sleep(self.pause)
+                say({"kind": "read", "title": d.label, "company": ""})
+                say({"kind": "out", "bucket": d.bucket, "label": d.label, "detail": d.detail})
+        say({"kind": "rank", "n": len(_JOBS)})
+        time.sleep(self.pause * 2)
         ids = self.seed()
         self.usage.record("run")
-        dropped = [
-            DropRecord("likely scam", "Typing work from home @ Easy Cash Co",
-                       "It asks you to pay a fee or deposit. Real employers do not."),
-            DropRecord("low pay", "Clerk @ Greenfield Stores", "3.0 LPA < 6"),
-            DropRecord("low pay", "Data intern @ Oakridge Mills", "2.4 LPA < 6"),
-            DropRecord("wrong stack", "Spark engineer @ Redwood Data", "missing spark, scala"),
-            DropRecord("too senior", "Lead analyst @ Summit Bank",
-                       "seniority_signal contains_any ['lead']"),
-        ]
         return DiscoverOutcome("", ids, 0, [], dropped)
 
     def tailor(self, job_id: str, count: bool = True) -> dict[str, str]:
@@ -192,12 +257,18 @@ class DemoEngine:
         pdf = self.root / "data" / "resumes" / name
         pdf.parent.mkdir(parents=True, exist_ok=True)
         pdf.write_bytes(tiny_pdf(f"{PERSONA['name']} for {app.company}"))
+        tex = (self.root / "resume" / "master.tex").read_text(encoding="utf-8")
+        work = _WORK
+        for old, new in REWORDED.items():
+            work = work.replace(old, new)
+        pdf.with_suffix(".tex").write_text(
+            tex.replace("\\input{sections/experience.tex}", work), encoding="utf-8")
         self.store.set_tailored(job_id, str(pdf))
         if count:
             self.usage.record("tailor")
         return {
             "job_id": job_id, "company": app.company, "role": app.role, "pdf_path": str(pdf),
-            "diff": NOTES,
+            "diff": NOTES, "reworded": json.dumps(REWORDED),
             "unchanged": "",
         }
 
@@ -206,8 +277,7 @@ def make_build(pause: float, ready: bool) -> Callable[..., DemoEngine]:
     def build(config: Any, path: str = "config.yaml", *, limits: Limits = FREE) -> DemoEngine:
         eng = DemoEngine(config, limits, pause)
         if ready and not (eng.root / "profile" / "ok").exists():
-            (eng.root / "profile").mkdir(exist_ok=True)
-            (eng.root / "profile" / "ok").write_text("ok", encoding="utf-8")
+            write_resume(eng.root)
             (eng.root / "data" / "resumes").mkdir(parents=True, exist_ok=True)
             (eng.root / "data" / "resumes" / "onboarding.pdf").write_bytes(
                 tiny_pdf(f"{PERSONA['name']} - {PERSONA['role']}"))
@@ -239,19 +309,12 @@ def run(port: int, home: str | None, ready: bool, pause: float) -> None:
             search_terms=["Data analyst", "Business analyst"]))
         state.reload()
         state.prefs.set(daily=False)
-        state.save_diff(job_id("brightpath"), NOTES)
+        state.save_diff(job_id("brightpath"), NOTES, json.dumps(REWORDED))
         now = datetime.now().replace(hour=14, minute=5, second=0, microsecond=0)
         (state.home / "last_run.json").write_text(json.dumps({
             "at": now.isoformat(timespec="seconds"), "checked": 46, "filtered": 5,
             "notices": [], "error": None,
-            "dropped": [list(d) for d in (
-                ("likely scam", "Typing work from home @ Easy Cash Co",
-                 "It asks you to pay a fee or deposit. Real employers do not."),
-                ("low pay", "Clerk @ Greenfield Stores", "3.0 LPA < 6"),
-                ("low pay", "Data intern @ Oakridge Mills", "2.4 LPA < 6"),
-                ("wrong stack", "Spark engineer @ Redwood Data", "missing spark, scala"),
-                ("too senior", "Lead analyst @ Summit Bank",
-                 "seniority_signal contains_any ['lead']"))],
+            "dropped": [list(d) for d in DROPPED],
         }), encoding="utf-8")
     print(f"demo ready at http://127.0.0.1:{port}  password: {PASSWORD}  home: {state.home}",
           flush=True)

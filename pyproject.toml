@@ -29,10 +29,15 @@ dependencies = [
 cvflow = "cvflow.cli:main"
 
 [project.optional-dependencies]
-app = ["flet[all]==1.1.4"]
+app = [
+    "starlette~=1.0",
+    "uvicorn~=0.56",
+    "pywebview~=6.2; sys_platform == 'win32'",
+]
 dev = [
     "pytest",
     "pytest-asyncio",
+    "httpx",
     "ruff",
     "mypy",
     "types-PyYAML",
@@ -42,7 +47,7 @@ dev = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-cvflow = ["data/*.yaml", "data/resume.template/*", "ui/assets/*", "ui/assets/fonts/*"]
+cvflow = ["data/*.yaml", "data/resume.template/*", "ui/static/*", "ui/static/assets/*"]
 "cvflow.discovery" = ["companies.yaml"]
 
 [tool.ruff]
@@ -62,7 +67,7 @@ strict = true
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["jobspy", "apscheduler.*", "flet.*", "flet_web.*"]
+module = ["jobspy", "apscheduler.*", "webview"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

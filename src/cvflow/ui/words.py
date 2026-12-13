@@ -1,4 +1,4 @@
-"""Plain-words helpers with no Flet in them: progress lines, concerns, pay, links, checks."""
+"""Plain-words helpers: progress lines, concerns, pay, reasons, checks of what was typed."""
 
 from __future__ import annotations
 
@@ -8,12 +8,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
-from urllib.parse import quote
 
 __all__ = [
-    "Answers", "clean", "concern_text", "elapsed", "filter_groups", "flags_of", "onboard_stage",
-    "pay_text", "review_items", "scraped_count", "search_stage", "validate_answers",
-    "whatsapp_url",
+    "TRAYS", "Answers", "clean", "concern_text", "engine_places", "flags_of", "onboard_stage",
+    "review_items", "shown_places", "taken_out", "tray_of", "validate_answers", "why_text",
 ]
 
 # Emoji and the joiners that go with them; the engine's progress lines are full of them.
@@ -26,32 +24,6 @@ _EMOJI = re.compile(
 def clean(line: str) -> str:
     """The line without emoji, with spaces tidied."""
     return " ".join(_EMOJI.sub(" ", line).split())
-
-
-_SEARCH_STAGES: list[tuple[str, str]] = [
-    ("Showing the best", "Picking the best matches"),
-    ("Cohorts", "Ranking jobs against your résumé"),
-    ("Distilled", "Ranking jobs against your résumé"),
-    ("Distill cap", "Reading the job posts"),
-    ("candidates after", "Reading the job posts"),
-    ("Scraped", "Removing duplicates and jobs that do not fit"),
-]
-SEARCH_START = "Looking through job sites and company pages"
-
-
-def search_stage(line: str) -> str:
-    """What the search is doing now, in plain words, given the engine's latest progress line."""
-    text = clean(line)
-    for key, stage in _SEARCH_STAGES:
-        if key.lower() in text.lower():
-            return stage
-    return SEARCH_START
-
-
-def scraped_count(line: str) -> int | None:
-    """The number of posts checked, from the engine's 'Scraped N raw postings' line."""
-    m = re.search(r"Scraped (\d+) raw", clean(line))
-    return int(m.group(1)) if m else None
 
 
 _ONBOARD = [("reading", 0), ("generating", 1), ("applying", 1), ("compiling", 2)]
@@ -77,28 +49,6 @@ _CONCERNS = {
 def concern_text(code: str) -> str:
     """A sentence for a concern code. Unknown codes become readable words."""
     return _CONCERNS.get(code, code.replace("_", " ").capitalize() + ".")
-
-
-def pay_text(lpa: float | None) -> str:
-    """'₹12 lakh a year', or 'Pay not stated'."""
-    return f"₹{lpa:g} lakh a year" if lpa else "Pay not stated"
-
-
-def whatsapp_url(title: str, company: str, link: str) -> str:
-    """A wa.me link that shares one job."""
-    msg = (
-        f"{title} at {company}\n{link}\n"
-        "Found with cv-flow: https://github.com/satwikbasu/cv-flow"
-    )
-    return "https://wa.me/?text=" + quote(msg)
-
-
-def elapsed(seconds: float) -> str:
-    """'45 seconds' or '2 min 5 s'."""
-    s = int(seconds)
-    if s == 1:
-        return "1 second"
-    return f"{s} seconds" if s < 60 else f"{s // 60} min {s % 60} s"
 
 
 @dataclass(frozen=True)
@@ -181,23 +131,70 @@ def detail_text(bucket: str, detail: str) -> str:
     return detail
 
 
-def filter_groups(dropped: Iterable[Any]) -> list[tuple[str, bool, list[str]]]:
-    """Dropped jobs grouped by reason: (reason in words, likely scam, 'Title at Company: why').
+# The trays under the sieve, and the engine's reasons that fall into each.
+TRAYS = {
+    "scam": ("likely scam", "red flag"),
+    "pay": ("low pay",),
+    "skills": ("wrong stack",),
+    "level": ("too senior", "over-experience"),
+    "other": ("abroad", "low fit", "night shift", "maintenance", "other filter", "already seen"),
+}
 
-    Likely scams come first.
-    """
-    groups: dict[str, list[str]] = {}
+
+
+def tray_of(bucket: str, detail: str = "") -> str | None:
+    """The tray for an engine reason. None for posts that were not judged at all."""
+    if detail == "excluded title keyword":
+        return "level"
+    if bucket in ("capped", "distill failed"):
+        return None
+    return next((tray for tray, buckets in TRAYS.items() if bucket in buckets), "other")
+
+
+def why_text(bucket: str, detail: str) -> str:
+    """One short sentence on why a post was taken out."""
+    if bucket in ("already seen", "night shift", "maintenance"):
+        return _REASONS[bucket] + "."
+    text = detail_text(bucket, detail).strip()
+    return text[:1].upper() + text[1:].rstrip(".") + "." if text else _REASONS.get(bucket, "")
+
+
+def taken_out(dropped: Iterable[Any]) -> tuple[dict[str, list[dict[str, str]]], int]:
+    """The posts in each tray, and how many were not read this time."""
+    trays: dict[str, list[dict[str, str]]] = {t: [] for t in TRAYS}
+    unread = 0
     for rec in dropped:
-        bucket, label_, detail = rec[0], rec[1], rec[2]
+        bucket, label_, detail = str(rec[0]), str(rec[1]), str(rec[2])
+        tray = tray_of(bucket, detail)
         if label_ == "(summary)":
-            continue
-        line = f"{label_.replace(' @ ', ' at ')}: {detail_text(str(bucket), detail)}"
-        groups.setdefault(str(bucket), []).append(line)
-    out = [
-        (_REASONS.get(b, b.capitalize()), b == "red flag" or "scam" in b.lower(), lines)
-        for b, lines in groups.items()
-    ]
-    return sorted(out, key=lambda g: (not g[1], -len(g[2])))
+            unread += int(m[0]) if (m := re.match(r"\d+", detail)) else 0
+        elif tray is None:
+            unread += 1
+        else:
+            title, _, company = label_.rpartition(" @ ")
+            trays[tray].append({"title": title or company, "company": company if title else "",
+                                "why": why_text(bucket, detail)})
+    return trays, unread
+
+
+# Some places on the map are several towns to the job sites.
+_AREAS = {"Delhi NCR": ["Delhi", "Gurugram", "Noida"]}
+
+
+def engine_places(shown: list[str]) -> list[str]:
+    """The places as the job sites know them."""
+    return list(dict.fromkeys(x for p in shown for x in _AREAS.get(p, [p])))
+
+
+def shown_places(places: list[str]) -> list[str]:
+    """The reverse of ``engine_places``, for the settings screen."""
+    out = list(places)
+    for area, towns in _AREAS.items():
+        if all(t in out for t in towns):
+            at = out.index(towns[0])
+            out = [p for p in out if p not in towns]
+            out.insert(at, area)
+    return out
 
 
 _REVIEW_SKIP = (
@@ -315,18 +312,3 @@ def pdf_name(company: str, role: str) -> str:
     """A safe file name such as 'Resume - Acme - Data analyst.pdf'."""
     raw = f"Resume - {company} - {role}"
     return re.sub(r'[\\/:*?"<>|\r\n]+', " ", raw).strip()[:90] + ".pdf"
-
-
-def run_line(at: str, checked: int | None, filtered: int, now: datetime) -> str:
-    """'Searched today at 14:05 · 312 posts checked · 41 filtered out'."""
-    try:
-        when = datetime.fromisoformat(at)
-    except ValueError:
-        return ""
-    days = (now.date() - when.date()).days
-    day = "today" if days <= 0 else "yesterday" if days == 1 else f"on {when.day} {when:%b}"
-    parts = [f"Searched {day} at {when:%H:%M}"]
-    if checked is not None:
-        parts.append(f"{checked} posts checked")
-    parts.append(f"{filtered} filtered out")
-    return " · ".join(parts)

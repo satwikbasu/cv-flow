@@ -9,6 +9,7 @@ Single-run locking lives in the bot layer (one asyncio.Lock per verb), not here.
 from __future__ import annotations
 
 import dataclasses
+import json
 import re
 import shutil
 from collections.abc import Callable
@@ -158,6 +159,7 @@ def run_tailor(
         "role": app.role,
         "pdf_path": str(pdf),
         "diff": note + tailor.diff(plan),
+        "reworded": json.dumps(getattr(plan, "rephrased", None) or {}),
         "unchanged": "yes" if tailor.is_noop(plan) else "",
     }
 

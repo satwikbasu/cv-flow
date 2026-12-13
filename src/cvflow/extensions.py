@@ -16,20 +16,15 @@ import shutil
 import sys
 import tempfile
 import zipfile
-from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import Any, Protocol
 
 from Crypto.Signature import eddsa
 
 from cvflow import licence
 from cvflow.plan import Limits
 
-if TYPE_CHECKING:  # flet is only needed once the UI runs
-    import flet as ft
-
-__all__ = ["BundleError", "Extension", "Page", "install_bundle", "load", "load_error"]
+__all__ = ["BundleError", "Extension", "install_bundle", "load", "load_error"]
 
 log = logging.getLogger("cvflow.extensions")
 
@@ -43,21 +38,14 @@ class BundleError(Exception):
     """``str(exc)`` is a sentence that is ready to show."""
 
 
-@dataclass(frozen=True)
-class Page:
-    id: str
-    label: str
-    icon: str
-    build: Callable[[Any], ft.Control]
-
-
 class Extension(Protocol):
     name: str
     limits: Limits
+    version: str
+    web_dir: Path  # holds ``pro.js``, the add-on's screens
 
-    def pages(self, app: Any) -> list[Page]: ...
-    def job_actions(self, app: Any, job: Any) -> list[ft.Control]: ...
-    def resume_actions(self, app: Any) -> list[ft.Control]: ...
+    # Answers /api/ext/<path>. Returns data for JSON, or a ``cvflow.ui.server.Reply``.
+    def handle(self, state: Any, method: str, path: str, data: dict[str, Any]) -> Any: ...
     def tick(self, state: Any) -> None: ...  # hourly, with the shared ui State
     # ``cruxes`` maps job_id to the stored facts about that job.
     def group(
