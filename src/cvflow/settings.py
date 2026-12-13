@@ -16,7 +16,9 @@ import yaml
 from cvflow.config import load_config
 from cvflow.llm import LLMError, LLMHTTPError, _urllib_post
 
-__all__ = ["PRESETS", "Preset", "test_key", "update_config"]
+__all__ = [
+    "PRESETS", "Preset", "preference_changes", "provider_changes", "test_key", "update_config"
+]
 
 
 @dataclass(frozen=True)
@@ -38,11 +40,12 @@ PRESETS: list[Preset] = [
     ),
     Preset(
         "gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai",
-        "gemini-2.5-flash", "https://aistudio.google.com/apikey", True,
+        "gemini-3.5-flash-lite", "https://aistudio.google.com/apikey", True,
         "Free plan with a Google account. Daily limits apply.",
     ),
     Preset(
-        "openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "openai/gpt-oss-120b:free",
+        "openrouter", "OpenRouter", "https://openrouter.ai/api/v1",
+        "nvidia/nemotron-3.5-super-vl:free",
         "https://openrouter.ai/keys", True,
         "Some models are free. Free models are slower and busier.",
     ),
@@ -87,6 +90,53 @@ def test_key(
     except OSError:
         return "Could not reach the service. Check your internet connection."
     return None
+
+
+def provider_changes(preset: Preset, key: str) -> dict[str, Any]:
+    """``update_config`` edits that point both AI roles at this provider."""
+    fields: dict[str, Any] = {
+        "provider": preset.id,
+        "api_key": key.strip() or "none",  # a local server ignores it, but it cannot be blank
+        "base_url": preset.base_url,
+        "model": preset.model,
+        # gpt-oss is a reasoning model; low effort leaves the token budget for the answer.
+        "extra_body": {"reasoning_effort": "low"} if preset.id == "groq" else {},
+    }
+    return {f"llm.{role}.{k}": v for role in ("distillation", "tailoring")
+            for k, v in fields.items()}
+
+
+_SENIOR_TITLES = ["principal", "director", "vp", "head of"]
+_LEAD_TITLES = ["senior", "sr.", "lead", "manager"]
+
+
+def preference_changes(
+    *, years: int, min_lpa: int, target_lpa: int, locations: list[str], search_terms: list[str]
+) -> dict[str, Any]:
+    """``update_config`` edits for the answers given in setup.
+
+    Only people early in their career have senior titles filtered out.
+    """
+    early = years < 5
+    rules: list[dict[str, Any]] = [
+        {"field": "min_years_required", "greater_than": years + 2},
+        {"field": "country", "equals": "other"},
+        {"field": "red_flags", "contains_any": ["unpaid", "commission_only", "scam"]},
+    ]
+    if early:
+        rules.insert(0, {"field": "seniority_signal", "contains_any": ["senior", "lead"]})
+    return {
+        "preferences.yoe_have": years,
+        "preferences.yoe_buffer": 2,
+        "preferences.min_ctc_lpa": min_lpa,
+        "preferences.top_ctc_lpa": max(target_lpa, min_lpa + 1),
+        "preferences.exclude_title_keywords": (
+            _LEAD_TITLES + _SENIOR_TITLES if early else _SENIOR_TITLES if years < 10 else []
+        ),
+        "preferences.exclude_when": rules,
+        "discovery.locations": locations,
+        "discovery.search_terms": search_terms,
+    }
 
 
 def _set(data: dict[str, Any], dotted: str, value: Any) -> None:

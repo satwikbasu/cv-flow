@@ -125,7 +125,7 @@ def _post_json(url: str, body: dict[str, str]) -> dict[str, Any]:
             out = json.loads(resp.read().decode("utf-8"))
     except HTTPError as exc:
         try:
-            message = str(json.loads(exc.read().decode("utf-8")).get("error", ""))
+            message = str(json.loads(exc.read().decode("utf-8")).get("message", ""))
         except ValueError:
             message = ""
         raise LicenceError(
@@ -154,5 +154,5 @@ def activate(
     )
     token = reply.get("token")
     if not isinstance(token, str) or not token:
-        raise LicenceError(str(reply.get("error") or "The licence server did not send a licence."))
+        raise LicenceError("The licence server did not send a licence.")
     return token

@@ -68,3 +68,24 @@ def test_update_config_refuses_a_result_that_does_not_load(tmp_path: Path) -> No
         update_config(p, {"discovery.hours_old": "soon"})
     assert p.read_text(encoding="utf-8") == text
     assert [f.name for f in tmp_path.iterdir()] == ["config.yaml"]
+
+
+def test_switching_provider_drops_groq_only_options(tmp_path: Path) -> None:
+    groq, gemini = (next(p for p in settings.PRESETS if p.id == i) for i in ("groq", "gemini"))
+    assert settings.provider_changes(groq, " k ")["llm.tailoring.extra_body"]
+    changes = settings.provider_changes(gemini, " k ")
+    assert changes["llm.tailoring.extra_body"] == {}
+    assert changes["llm.distillation.api_key"] == "k"
+
+
+def test_only_early_career_people_lose_senior_titles() -> None:
+    def titles(years: int) -> list[str]:
+        out = settings.preference_changes(
+            years=years, min_lpa=5, target_lpa=0, locations=["India"], search_terms=["accountant"]
+        )
+        assert out["preferences.top_ctc_lpa"] == 6
+        return list(out["preferences.exclude_title_keywords"])
+
+    assert "senior" in titles(1)
+    assert "senior" not in titles(6) and "director" in titles(6)
+    assert titles(12) == []

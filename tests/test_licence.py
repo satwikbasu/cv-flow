@@ -75,5 +75,5 @@ def test_activate(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert licence.activate("p", "a@b.test", "d", post=post) == "T"
     assert seen[0][0] == "https://lic.example.test/activate"
-    with pytest.raises(LicenceError, match="refunded"):
-        licence.activate("p", "a@b.test", "d", post=lambda *_: {"error": "refunded"})
+    with pytest.raises(LicenceError, match="did not send"):
+        licence.activate("p", "a@b.test", "d", post=lambda *_: {})

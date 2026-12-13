@@ -1,11 +1,11 @@
 import copy
 import json
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 from pydantic import ValidationError
 
-from cvflow.discovery.distill import ROLE_FAMILIES
+from cvflow.discovery.distill import ROLE_FAMILIES, Crux
 from cvflow.onboarding.bundle import FORM_FIELD_KEYS, PROFILE_DOC_KEYS, CandidateBundle
 
 
@@ -72,7 +72,8 @@ def test_project_slug_mismatch() -> None:
 
 
 def test_taxonomy_size() -> None:
-    assert len(ROLE_FAMILIES) == 12
+    # The prompt's list and the schema's enum must never drift apart.
+    assert ROLE_FAMILIES == get_args(Crux.model_fields["role_family"].annotation)
 
 
 def test_schema_small() -> None:
