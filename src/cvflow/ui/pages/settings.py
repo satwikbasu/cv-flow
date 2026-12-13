@@ -283,8 +283,8 @@ def _start_over(app: App) -> None:
     dlg = ft.AlertDialog(
         modal=True, title=kit.heading("Start over?", F.CARD_TITLE),
         content=ft.Column([kit.body("This deletes your profile, your résumés, your jobs and "
-                                    "your history. Your AI key, licence, search settings and logs are kept; "
-                                    "delete the folder to remove everything."),
+                                    "your history. Your AI key, licence, search settings and logs are "
+                                    "kept; delete the folder to remove everything."),
                            box.control], tight=True, width=420, spacing=S.MD),
         actions=[kit.quiet_button("Cancel", lambda _e: app.page.pop_dialog(), color=C.MUTED),
                  kit.primary_button("Delete and start over", go)])
