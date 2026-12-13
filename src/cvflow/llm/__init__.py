@@ -44,6 +44,10 @@ def explain(exc: BaseException) -> str:
         if exc.status in _AUTH_STATUSES:
             return "The AI service did not accept the key. Check it in the settings."
         if exc.status == 429:
+            if exc.retry_after and exc.retry_after > 90:
+                minutes = round(exc.retry_after / 60)
+                when = f"{minutes} minutes" if minutes < 90 else f"{round(minutes / 60)} hours"
+                return f"The AI service's usage limit is reached. Try again in about {when}."
             return "The AI service's usage limit is reached. Try again later."
         return f"The AI service had a problem (HTTP {exc.status}). Try again in a few minutes."
     if isinstance(exc, LLMSetupError):
@@ -278,7 +282,9 @@ class ChatClient:
                     attempt -= 1
                     self._sleep(pause + 1)  # the header rounds down
                     continue
-                if exc.status not in _RETRY_STATUSES or attempt >= self._max_retries:
+                # A long one is the daily allowance: no retry in this run can help.
+                spent = pause is not None and pause > _MAX_RETRY_WAIT
+                if spent or exc.status not in _RETRY_STATUSES or attempt >= self._max_retries:
                     self._trip(exc)
                     raise
                 # Prefer the host's own Retry-After (Groq sends one on every 429); a per-minute

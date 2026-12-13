@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from cvflow.llm import ChatClient, LLMError, LLMHTTPError
+from cvflow.llm import ChatClient, LLMError, LLMHTTPError, explain
 
 
 def _fake_post(captured):
@@ -197,16 +197,17 @@ def test_429_waits_for_the_hosts_retry_after():
     assert sleeps == [8.5]  # a second more than asked: the header rounds down
 
 
-def test_retry_after_is_capped_so_a_bad_header_cannot_hang_a_run():
+def test_a_spent_daily_allowance_fails_at_once_and_says_when():
     calls: list[int] = []
     sleeps: list[float] = []
     client = ChatClient(
         base_url="https://api.example.com/v1", api_key="k", model="m",
-        max_requests_per_minute=40, post_fn=_rate_limited_then_ok(5000.0, calls),
+        max_requests_per_minute=40, post_fn=_rate_limited_then_ok(1500.0, calls),
         sleep=sleeps.append,
     )
-    client.generate("hi")
-    assert sleeps == [60.0]
+    with pytest.raises(LLMHTTPError) as exc:
+        client.generate("hi")
+    assert sleeps == [] and explain(exc.value).endswith("in about 25 minutes.")
 
 
 def test_parse_retry_after_handles_seconds_and_junk():
@@ -285,7 +286,7 @@ def test_breaker_honours_a_long_retry_after():
     t[0] += 1000
     with pytest.raises(LLMHTTPError):
         client.generate("x")
-    assert len(calls) == 3
+    assert len(calls) == 1
 
 
 def test_rejected_key_fails_fast_with_a_clear_message():

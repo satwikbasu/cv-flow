@@ -15,7 +15,7 @@ from cvflow.discovery.skills import uncovered_skills
 from cvflow.llm import ChatClient, LLMError, LLMHTTPError, LLMSetupError, explain
 from cvflow.onboarding import OnboardingError
 from cvflow.onboarding.applier import apply_bundle
-from cvflow.onboarding.backends import _known_roles
+from cvflow.onboarding.backends import known_roles
 from cvflow.onboarding.bundle import CandidateBundle
 from cvflow.onboarding.parse import ResumeParseError, parse_resume
 from cvflow.resume import ResumeTailor
@@ -148,10 +148,10 @@ def test_a_per_minute_limit_is_waited_out_not_given_up_on() -> None:
 
 
 def test_job_titles_become_families_and_the_main_one_ranks_high() -> None:
-    assert _known_roles({"Staff Nurse": 1.0, "wizard": 1}) == {"healthcare": 1.0}
-    assert _known_roles({"backend": 0.5, "devops": 0.25}) == {"backend": 0.9, "devops": 0.45}
-    assert _known_roles(["hr"]) == {"hr": 0.9}
-    assert _known_roles(None) == {}
+    assert known_roles({"Staff Nurse": 1.0, "wizard": 1}) == {"healthcare": 1.0}
+    assert known_roles({"backend": 0.5, "devops": 0.25}) == {"backend": 0.9, "devops": 0.45}
+    assert known_roles(["hr"]) == {"hr": 0.9}
+    assert known_roles(None) == {}
 
 
 def test_web_basics_come_with_react() -> None:

@@ -120,7 +120,7 @@ _ROLE_WORDS = (
 )
 
 
-def _known_roles(roles: Any) -> dict[str, float]:
+def known_roles(roles: Any) -> dict[str, float]:
     """The model's job families with names we know, and the main one near the top of the scale."""
     if isinstance(roles, list):
         roles = {str(r): 0.9 for r in roles}
@@ -150,7 +150,7 @@ class TwoStageBackend:
         s1 = _structured(self._s1, prompt + _STAGE1_SCOPE, _Stage1)
         s2 = _structured(self._s2, build_stage2_prompt(s1.model_dump_json(indent=1)), _Stage2)
         if "prefer_roles" in s2.preferences:
-            s2.preferences["prefer_roles"] = _known_roles(s2.preferences["prefer_roles"])
+            s2.preferences["prefer_roles"] = known_roles(s2.preferences["prefer_roles"])
         try:
             return CandidateBundle.model_validate(
                 {

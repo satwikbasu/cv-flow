@@ -22,7 +22,12 @@ from cvflow.discovery.benchmark import build_fingerprint
 from cvflow.discovery.skills import load_skill_profile
 from cvflow.knowledge import KnowledgeBase
 from cvflow.llm import ChatClient
-from cvflow.onboarding.backends import GenerationBackend, auto_chain, manual_chain
+from cvflow.onboarding.backends import (
+    GenerationBackend,
+    auto_chain,
+    known_roles,
+    manual_chain,
+)
 from cvflow.onboarding.parse import parse_resumes
 from cvflow.onboarding.prompt import build_prompt
 from cvflow.plan import FREE, UNLIMITED, Limits, Usage
@@ -160,6 +165,9 @@ def _make_pipeline(
         )
     except FileNotFoundError as exc:
         raise NotOnboardedError() from exc
+    roles = config.preferences.prefer_roles
+    if not roles:  # setup may leave this empty; what they search for says the same
+        roles = known_roles(config.discovery.search_terms)
     classic = limits is UNLIMITED  # the Telegram bot and the command line keep their behaviour
     skills_yaml = Path(config.profile.knowledge_base_dir) / "candidate_skills.yaml"
     candidate_skills, skill_synonyms = load_skill_profile(skills_yaml)
@@ -179,9 +187,9 @@ def _make_pipeline(
             prefs_text=knowledge.full_context()
             + ("" if classic else
                f"\nJobs they are looking for: {', '.join(config.discovery.search_terms)}"),
-            prefer_roles=config.preferences.prefer_roles,
+            prefer_roles=roles,
         ),
-        prefer_roles=config.preferences.prefer_roles,
+        prefer_roles=roles,
         exclude_when=config.preferences.exclude_when,
         fit_weight=config.preferences.fit_weight,
         comp_weight=config.preferences.comp_weight,
@@ -194,6 +202,8 @@ def _make_pipeline(
         candidate_skills=candidate_skills,
         skill_synonyms=skill_synonyms,
         max_total=limits.jobs_per_run,
+        # People starting out are taken on to learn part of the stack.
+        max_missing_skill_ratio=0.75 if config.preferences.yoe_have < 2 else 0.5,
         allow_internships=config.preferences.allow_internships,
         strict_fit=not classic,
     )
