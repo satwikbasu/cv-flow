@@ -240,6 +240,11 @@ class Engine:
             raise NotOnboardedError()
         return self._pipeline
 
+    @property
+    def writer(self) -> ChatClient:
+        """The client that writes text (résumés, and what add-ons write)."""
+        return chat_client(self.config.llm.tailoring)
+
     def discover(
         self,
         progress: Callable[[str], None] | None = None,

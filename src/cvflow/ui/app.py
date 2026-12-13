@@ -409,5 +409,6 @@ class App:
             ft.Column([kit.small(self.plan_text()), link], spacing=0, tight=True,
                       horizontal_alignment=ft.CrossAxisAlignment.START),
             bgcolor=C.SUNKEN, border_radius=R.CARD, padding=S.MD + 2,
+            width=theme.SIDEBAR_W - 2 * S.LG - 1,
         )
 

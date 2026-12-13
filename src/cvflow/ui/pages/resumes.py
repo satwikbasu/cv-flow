@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,7 @@ from cvflow.ui.pages import common
 from cvflow.ui.pages.wizard import Data
 from cvflow.ui.theme import F, S
 
+log = logging.getLogger("cvflow.ui")
 __all__ = ["build"]
 
 
@@ -53,6 +55,11 @@ def build(app: App) -> ft.Control:
     if master.is_file():
         actions.append(kit.primary_button("Save PDF", save_master, icon_=ft.Icons.DOWNLOAD))
     actions.append(kit.secondary_button("Replace résumé", lambda _e: _replace(app)))
+    if app.ext is not None and hasattr(app.ext, "resume_actions"):
+        try:
+            actions += list(app.ext.resume_actions(app))
+        except Exception:  # noqa: BLE001 (a broken add-on must not break the page)
+            log.exception("add-on résumé actions failed")
     blocks: list[ft.Control] = [
         kit.page_title("Résumés"),
         kit.card(ft.Column([
