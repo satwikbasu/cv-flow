@@ -41,10 +41,20 @@ def load_skill_profile(path: str | Path) -> tuple[frozenset[str], dict[str, str]
     return skills, synonyms
 
 
+_WEB = ("html", "css", "javascript")
+# Nobody lists the basics next to the tool that is built on them.
+_INCLUDES: dict[str, tuple[str, ...]] = {
+    "javascript": ("html", "css"), "react": _WEB, "angular": _WEB, "vue": _WEB, "next.js": _WEB,
+    "typescript": ("javascript",), "postgresql": ("sql",), "mysql": ("sql",),
+    "spring boot": ("java", "spring"), "django": ("python",), "flask": ("python",),
+}
+
+
 def uncovered_skills(
     must_have: list[str], have: frozenset[str], synonyms: dict[str, str]
 ) -> list[str]:
     """Normalized must-have skills the candidate lacks (after synonym resolution)."""
+    have = have | {basic for h in have for basic in _INCLUDES.get(h, ())}
     words = [set(h.split()) for h in have]
     missing: list[str] = []
     for raw in must_have:

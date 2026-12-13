@@ -194,7 +194,7 @@ def test_429_waits_for_the_hosts_retry_after():
         sleep=sleeps.append,
     )
     assert client.generate("hi") == "ok"
-    assert sleeps == [7.5]
+    assert sleeps == [8.5]  # a second more than asked: the header rounds down
 
 
 def test_retry_after_is_capped_so_a_bad_header_cannot_hang_a_run():

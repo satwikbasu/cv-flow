@@ -106,6 +106,39 @@ _STAGE1_SCOPE = (
 )
 
 
+# Words that place a job title in a family when the model answers with a title instead.
+_ROLE_WORDS = (
+    ("devops", "devops"), ("full", "fullstack"), ("front", "frontend"), ("back", "backend"),
+    ("mobile", "mobile"), ("machine", "ml"), ("data", "data"), ("test", "qa"),
+    ("nurs", "healthcare"),
+    ("clinic", "healthcare"), ("medic", "healthcare"), ("health", "healthcare"),
+    ("account", "finance"), ("financ", "finance"), ("audit", "finance"), ("recruit", "hr"),
+    ("talent", "hr"), ("human res", "hr"), ("market", "marketing"), ("sale", "sales"),
+    ("teach", "education"), ("software", "backend"), ("web", "fullstack"), ("support", "support"),
+    ("operation", "operations"), ("product", "product"), ("design", "design"),
+    ("writ", "content"), ("legal", "legal"),
+)
+
+
+def _known_roles(roles: Any) -> dict[str, float]:
+    """The model's job families with names we know, and the main one near the top of the scale."""
+    if isinstance(roles, list):
+        roles = {str(r): 0.9 for r in roles}
+    if not isinstance(roles, dict):
+        return {}
+    out: dict[str, float] = {}
+    for name, weight in roles.items():
+        low = str(name).strip().lower()
+        family = low if low in ROLE_FAMILIES else next(
+            (f for word, f in _ROLE_WORDS if word in low), None)
+        if family and isinstance(weight, int | float) and not isinstance(weight, bool):
+            out[family] = max(out.get(family, 0.0), min(1.0, max(0.0, float(weight))))
+    top = max(out.values(), default=0.0)
+    if 0 < top < 0.8:  # weights shared out to add up to one would make every job look weak
+        out = {f: round(w * 0.9 / top, 2) for f, w in out.items()}
+    return out
+
+
 class TwoStageBackend:
     """Stage 1 writes the facts; stage 2 derives skills/config from stage 1's output."""
 
@@ -116,9 +149,8 @@ class TwoStageBackend:
     def generate_bundle(self, prompt: str) -> CandidateBundle:
         s1 = _structured(self._s1, prompt + _STAGE1_SCOPE, _Stage1)
         s2 = _structured(self._s2, build_stage2_prompt(s1.model_dump_json(indent=1)), _Stage2)
-        roles = s2.preferences.get("prefer_roles")
-        if isinstance(roles, dict):  # a made-up job family is ignored, not a failed setup
-            s2.preferences["prefer_roles"] = {k: v for k, v in roles.items() if k in ROLE_FAMILIES}
+        if "prefer_roles" in s2.preferences:
+            s2.preferences["prefer_roles"] = _known_roles(s2.preferences["prefer_roles"])
         try:
             return CandidateBundle.model_validate(
                 {

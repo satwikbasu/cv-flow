@@ -73,7 +73,7 @@ def _resume_item_bodies(text: str) -> list[tuple[int, int, str]]:
 _COMPILE_TIMEOUT = 180
 # Room for a reworded copy of every bullet plus the plan; a reasoning model also spends
 # some of this thinking.
-_PLAN_MAX_TOKENS = 8192
+_PLAN_MAX_TOKENS = 6000  # free plans count this against 8,000 tokens a minute
 # The first ~200 characters of a project file are mostly its LaTeX heading; show the model
 # enough to see what the project actually did.
 _PROJECT_PREVIEW_CHARS = 600
@@ -85,6 +85,9 @@ _SENIORITY_RE = re.compile(
     r"founded|owned)\b"
 )
 # Single words too common to count as a new skill when a job lists them.
+_PERSONAL_RE = re.compile(
+    r"\b(career (break|gap)|sabbatical|family|maternity|paternity|caregiv\w+|illness)\b"
+)
 _NAME_IN_TEXT_RE = re.compile(r"(?<=[\w,;)] )[A-Z][\w+#]*")
 _GENERIC_WORDS = frozenset({
     "data", "team", "design", "testing", "software", "systems", "development", "engineering",
@@ -241,6 +244,10 @@ _PLAN_WITH_REWRITES_PROMPT = (
     "REWORDING HARD RULE: do NOT add, remove, or invent any fact, no new tools, skills, numbers, "
     "employers, metrics, or claims. Only rephrase what each bullet already states; keep every "
     "concrete detail. Make the wording count.\n"
+    "STYLE: write like a person. Short, plain verbs (ran, built, cut, hired). Never swap a simple "
+    "word for a fancier one (no utilized, facilitated, spearheaded, leveraged, engineered). If a "
+    "bullet has nothing to do with the target job, or is about a career break, family, education "
+    "or volunteering, return it word for word.\n"
     "Return ONLY a JSON object: rewrites (a list of the reworded bullets in the SAME ORDER as the "
     "numbered bullets below, one string per bullet, this is the main output), section_order (ALL "
     "the given section names in your chosen order, reorder lightly for emphasis, do NOT omit "
@@ -424,6 +431,8 @@ class ResumeTailor:
         if not _numbers(reword) <= _numbers(original):
             return False
         before, after = original.lower(), reword.lower()
+        if _PERSONAL_RE.search(before):
+            return False  # a career break stays exactly as the person wrote it
         # A capitalised word inside the sentence is a name: a tool, a company, a place. One that
         # is nowhere in the bullet or the profile was made up, whatever the job asked for.
         known = f"{before} {self._fact_corpus.lower()}"

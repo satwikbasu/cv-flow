@@ -11,6 +11,7 @@ that was not a candidate is dropped.
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import logging
 import re
@@ -121,7 +122,7 @@ def _clean(value: Any) -> str:
     """Stringify a JobSpy cell, mapping NaN/None/'nan' to ''."""
     if value is None:
         return ""
-    text = str(value).strip()
+    text = html.unescape(str(value)).strip()
     return "" if text.lower() == "nan" else text
 
 

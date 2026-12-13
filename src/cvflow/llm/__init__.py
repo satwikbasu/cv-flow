@@ -59,6 +59,7 @@ _FENCED_RE = re.compile(r"^\s*```[a-zA-Z]*\s*\n(.*?)\n?\s*```\s*$", re.S)
 
 
 _RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
+_MAX_PACING = 240.0  # seconds one call may spend waiting for a per-minute allowance
 _MAX_RETRY_WAIT = 60.0  # never sleep longer than this on one retry, whatever the host says
 # After a rate limit that outlives every retry, or a rejected key, further calls fail at once
 # for a while instead of each sitting through its own retries. A spent daily budget will not
@@ -261,13 +262,23 @@ class ChatClient:
             payload["response_format"] = {"type": "json_object"}
         body = json.dumps(payload)
         self._check_breaker()
-        for attempt in range(1, self._max_retries + 1):
+        attempt, waited = 0, 0.0
+        while True:
+            attempt += 1
             self._spend_one()
             try:
                 raw = self._post(self._url, headers, body)
                 break
             except LLMHTTPError as exc:
-                if exc.status not in _RETRY_STATUSES or attempt == self._max_retries:
+                # A short Retry-After on a 429 is the per-minute allowance refilling. That is
+                # normal pacing on a free plan, so it uses up patience, not retries.
+                pause = exc.retry_after if exc.status == 429 else None
+                if pause is not None and pause <= _MAX_RETRY_WAIT and waited < _MAX_PACING:
+                    waited += pause + 1
+                    attempt -= 1
+                    self._sleep(pause + 1)  # the header rounds down
+                    continue
+                if exc.status not in _RETRY_STATUSES or attempt >= self._max_retries:
                     self._trip(exc)
                     raise
                 # Prefer the host's own Retry-After (Groq sends one on every 429); a per-minute

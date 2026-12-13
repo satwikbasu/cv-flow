@@ -11,9 +11,11 @@ from tests.test_onboarding_bundle import _valid
 from cvflow.discovery import normalize_rows
 from cvflow.discovery.benchmark import fit_scores
 from cvflow.discovery.distill import Crux
+from cvflow.discovery.skills import uncovered_skills
 from cvflow.llm import ChatClient, LLMError, LLMHTTPError, LLMSetupError, explain
 from cvflow.onboarding import OnboardingError
 from cvflow.onboarding.applier import apply_bundle
+from cvflow.onboarding.backends import _known_roles
 from cvflow.onboarding.bundle import CandidateBundle
 from cvflow.onboarding.parse import ResumeParseError, parse_resume
 from cvflow.resume import ResumeTailor
@@ -128,3 +130,35 @@ def test_a_made_up_name_is_not_accepted_in_a_reword() -> None:
     tailor._fact_corpus = "Works with Power BI."
     assert not tailor._guard_ok("Made a dashboard", "Made a dashboard in Tableau")
     assert tailor._guard_ok("Made a dashboard", "Made a dashboard in Power BI")
+
+
+def test_a_per_minute_limit_is_waited_out_not_given_up_on() -> None:
+    sleeps: list[float] = []
+    left = [LLMHTTPError("slow down", 429, retry_after=15.0)] * 6
+
+    def post(*_a: object) -> str:
+        if left:
+            raise left.pop()
+        return json.dumps({"choices": [{"message": {"content": "hi"}}]})
+
+    client = ChatClient(base_url="https://x.test", api_key="k", model="m",
+                        max_requests_per_minute=99, post_fn=post, sleep=sleeps.append)
+    assert client.generate("p") == "hi"
+    assert sleeps == [16.0] * 6
+
+
+def test_job_titles_become_families_and_the_main_one_ranks_high() -> None:
+    assert _known_roles({"Staff Nurse": 1.0, "wizard": 1}) == {"healthcare": 1.0}
+    assert _known_roles({"backend": 0.5, "devops": 0.25}) == {"backend": 0.9, "devops": 0.45}
+    assert _known_roles(["hr"]) == {"hr": 0.9}
+    assert _known_roles(None) == {}
+
+
+def test_web_basics_come_with_react() -> None:
+    assert uncovered_skills(["HTML", "CSS", "Go"], frozenset({"react"}), {}) == ["go"]
+
+
+def test_a_career_break_is_never_reworded() -> None:
+    tailor = ResumeTailor.__new__(ResumeTailor)
+    tailor._fact_corpus = ""
+    assert not tailor._guard_ok("Career break, family", "Managed family alongside work")
