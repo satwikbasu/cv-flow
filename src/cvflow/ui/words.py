@@ -210,8 +210,10 @@ def review_items(report: Iterable[str]) -> list[str]:
     for chunk in report:
         for raw in chunk.splitlines():
             line = clean(raw).removeprefix("- ").strip()
-            if re.fullmatch(r"[a-z]+(_[a-z0-9]+)+", line):
-                continue  # the name of an application-form field; the app does not fill forms
+            # Names of application-form fields ("date_of_birth") and single words are not advice;
+            # the app does not fill forms.
+            if re.search(r"\b[a-z]+_[a-z0-9_]+\b", line) or " " not in line:
+                continue
             if line and not line.startswith(_REVIEW_SKIP):
                 items.append(line)
     return items
