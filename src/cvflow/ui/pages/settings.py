@@ -299,8 +299,9 @@ def _about(app: App) -> ft.Control:
     return _card(
         "About",
         kit.body(f"cv-flow {cvflow.__version__}"),
-        kit.small("Free software under the AGPL-3.0 licence. Never applies for you, never "
-                  "invents facts."),
+        kit.small("Free software under the AGPL-3.0 licence. Never applies for you. It "
+                  "rewords what you wrote and blocks new numbers, tools and seniority claims, "
+                  "but read every résumé before you send it."),
         ft.Row([kit.quiet_button("GitHub", url="https://github.com/satwikbasu/cv-flow",
                                  icon_=ft.Icons.OPEN_IN_NEW, compact=True)]),
     )

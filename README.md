@@ -19,7 +19,7 @@ and continue. Guides, pricing and answers are on the [website](https://satwikbas
 1. Install and open cv-flow.
 2. Connect a free AI service. Groq is the easiest: [get a key](https://satwikbasu.github.io/cv-flow/ai-key.html).
 3. Add your résumé (PDF, Word or text) and say which jobs and places you want.
-4. Press **Find jobs**. Press **Tailor résumé** on the ones you like, then open the post and apply.
+4. Press **Find jobs**. Press **Tailor résumé** on the ones you like. It rewords what you wrote and blocks new numbers, tools and seniority claims, so read the result before you open the post and apply.
 
 ## What it filters
 

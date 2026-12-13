@@ -107,8 +107,9 @@ many minutes apart they should be; it is off (0) by default.
 To tailor your resume for a job, tap its **Tailor** button, or type `/tailor 2` for the second job
 in the last list. A bare `2` works too. The bot rewrites your LaTeX resume to fit that posting,
 compiles it, and sends back the PDF along with a plain-language summary of what it changed and why.
-It never invents facts about you; if the posting wants something your profile does not cover, the
-summary tells you instead of making it up.
+It rewords what you wrote and blocks new numbers, tools and seniority claims, but read the
+summary and the PDF before you send it. If the posting wants something your profile does not cover,
+the summary tells you instead of making it up.
 
 To hide a job you are not interested in, tap **Skip** or type `/skip 2`. You can skip several at
 once: `/skip 2 4` or `/skip 2-4`.

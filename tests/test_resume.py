@@ -376,7 +376,7 @@ def test_guard_allows_synonym_rewording() -> None:
     # Numbers-only guard: rewording with no new number is allowed, including a tech word
     # not in the master; the human review of the diff is the backstop for that.
     t = ResumeTailor(_FakeProvider("{}"), _master())
-    assert t._guard_ok("Built APIs for tooling", "Architected and shipped Kubernetes APIs")
+    assert t._guard_ok("Built APIs for tooling", "Shipped Kubernetes APIs")
 
 
 def test_guard_rejects_new_number() -> None:
@@ -482,3 +482,18 @@ def test_rewords_use_characters_resume_fonts_can_print() -> None:
     tailor._fact_corpus = ""  # type: ignore[attr-defined]
     out = tailor._accept_rewrites(["Tested landing pages"], ["Ran landing‑page tests"])
     assert out == {"Tested landing pages": "Ran landing-page tests"}
+
+
+def test_reword_rejects_new_tools_and_seniority_claims() -> None:
+    payload = _combined_json(rewrites=[
+        "Built python flask APIs for tooling on Kubernetes",  # a skill from the job list
+        "Led a CRUD backend with postgres",  # a seniority claim
+    ])
+    jd = _jd()
+    jd.required_skills.append("Kubernetes")
+    plan = ResumeTailor(_FakeProvider(payload), _exp_master(), rephrase=True).plan(jd)
+    assert plan.rephrased == {}
+    own = ResumeTailor(_FakeProvider(_combined_json(rewrites=[
+        "Built python flask APIs for tooling with Redis", "Built a CRUD backend with postgres"])),
+        _exp_master(), rephrase=True, skills=["redis"])
+    assert own.plan(_jd()).rephrased == {}

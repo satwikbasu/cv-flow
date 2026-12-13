@@ -210,6 +210,7 @@ def _make_pipeline(
         fact_corpus=fact_corpus,
         rephrase=config.resume.rephrase,
         disabled_sections=config.resume.disabled_sections,
+        skills=candidate_skills,
     )
     summary_provider = (
         distiller if config.discovery.drop_summary_provider == "distillation"

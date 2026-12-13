@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -79,6 +80,15 @@ _PROJECT_PREVIEW_CHARS = 600
 
 _LATEX_CMD_RE = re.compile(r"\\[A-Za-z]+")
 # Models like special hyphens and spaces that many resume fonts cannot print.
+_SENIORITY_RE = re.compile(
+    r"\b(led|lead|headed|spearheaded|directed|architected|mentored|supervised|oversaw|"
+    r"founded|owned)\b"
+)
+# Single words too common to count as a new skill when a job lists them.
+_GENERIC_WORDS = frozenset({
+    "data", "team", "design", "testing", "software", "systems", "development", "engineering",
+    "communication", "api", "apis", "web", "cloud", "analysis", "performance", "security",
+})
 _PLAIN_CHARS = {0x2010: "-", 0x2011: "-", 0x00A0: " ", 0x202F: " ", 0x2009: " ", 0x200B: None}
 _LATEX_SPECIALS = "%&#_$^~"
 
@@ -255,7 +265,10 @@ class ResumeTailor:
         fact_corpus: str = "",
         rephrase: bool = False,
         disabled_sections: frozenset[str] = frozenset(),
+        skills: Iterable[str] = (),
     ) -> None:
+        self._own_skills = {t for t in skills if t}
+        self._jd_terms: set[str] = set()
         self._provider = provider
         self._master = master
         self._max_projects = max_projects
@@ -277,6 +290,7 @@ class ResumeTailor:
         # rewording, a single structured response, so we never spend a second request
         # against the free-tier rate limit.
         candidates = self._candidate_bullets() if self._rephrase else []
+        self._jd_terms = {t for t in [*jd.required_skills, *jd.preferred_quals] if t}
         common = {
             "sections": ", ".join(self._master.section_order),
             "projects": "\n".join(
@@ -394,11 +408,21 @@ class ResumeTailor:
         return "\n".join(parts)
 
     def _guard_ok(self, original: str, reword: str) -> bool:
-        """True unless ``reword`` introduces a NUMBER absent from ``original``. Ordinary synonym
-        rewording (verbs/adjectives/phrasing) is allowed, the only hard, deterministic block is
-        a fabricated metric. Any invented skill or tool is caught by the user reviewing the
-        before/after diff posted with the PDF."""
-        return _numbers(reword) <= _numbers(original)
+        """True unless ``reword`` adds a number, a skill or tool (from the job or the
+        candidate's own list) or a seniority claim that the original did not have."""
+        if not _numbers(reword) <= _numbers(original):
+            return False
+        before, after = original.lower(), reword.lower()
+        if set(_SENIORITY_RE.findall(after)) - set(_SENIORITY_RE.findall(before)):
+            return False
+        for term in getattr(self, "_jd_terms", set()) | getattr(self, "_own_skills", set()):
+            t = term.strip().lower()
+            if not t or (" " not in t and t in _GENERIC_WORDS):
+                continue
+            pat = re.compile(r"(?<![\w+#])" + re.escape(t) + r"(?![\w+#])")
+            if pat.search(after) and not pat.search(before):
+                return False
+        return True
 
     def _latex_ok(self, original: str, reword: str) -> bool:
         """True unless ``reword`` would change the LaTeX rather than the words: a command the
