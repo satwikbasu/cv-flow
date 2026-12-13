@@ -67,7 +67,7 @@ def _same_shape(current: Any, value: Any) -> bool:
 
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
 
 
 def _check_names(kind: str, names: list[str]) -> None:
@@ -133,7 +133,7 @@ def _stage_resume(bundle: CandidateBundle, repo_root: Path, root: Path) -> None:
     template_path = repo_root / "resume.template" / "master.tex"
     if not template_path.exists():
         raise OnboardingError(f"resume template not found: {template_path}")
-    template = template_path.read_text()
+    template = template_path.read_text(encoding="utf-8")
     for marker in ("%__HEADING__", "%__SECTIONS__"):
         if marker not in template:
             raise OnboardingError(f"resume template is missing {marker}")
@@ -154,7 +154,7 @@ def _stage_resume(bundle: CandidateBundle, repo_root: Path, root: Path) -> None:
 
 def _read_yaml(path: Path) -> dict[str, Any]:
     try:
-        data = yaml.safe_load(path.read_text())
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as exc:
         raise OnboardingError(f"{path} is not valid YAML: {exc}") from exc
     if not isinstance(data, dict):
@@ -250,7 +250,7 @@ def apply_bundle(
         # Write exactly the sections that passed validation above.
         live_cfg["discovery"] = merged["discovery"]
         live_cfg["preferences"] = merged["preferences"]
-        config_path.write_text(yaml.safe_dump(live_cfg, sort_keys=False))
+        config_path.write_text(yaml.safe_dump(live_cfg, sort_keys=False), encoding="utf-8")
         shutil.rmtree(staging, ignore_errors=True)
         return AppliedResult(live_profile, live_resume, backup, True, None, tuple(ignored))
     return AppliedResult(live_profile, live_resume, backup, False, s_config, tuple(ignored))
