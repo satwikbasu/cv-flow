@@ -137,3 +137,28 @@ def test_reload_closes_the_old_store_only_when_idle(state):
     state.tailoring.clear()
     state.reload()
     assert closed == [1]
+
+
+def test_a_logged_out_tab_shows_only_the_login(tmp_path, monkeypatch):
+    from cvflow import home
+    from cvflow.ui.app import App
+
+    monkeypatch.chdir(tmp_path)
+    home.prepare(tmp_path)
+    st = State(tmp_path, web=True, build=make_build(0, True))
+    try:
+        token = st.auth.new_session() if st.auth.create_first_password() or True else ""
+        page = SimpleNamespace(controls=[], width=1200, update=lambda: None)
+        app = App(page, st)
+        shown: list[int] = []
+        app.show_login = lambda: shown.append(1)  # type: ignore[method-assign]
+        app._token = token
+        assert app._allowed()
+        st.auth.end_session(token)  # logged out in another tab
+        app._checked = (0.0, False)
+        app._render()
+        assert shown == [1] and page.controls == []
+        app._resized()  # a resize after logout must not bring the app back
+        assert page.controls == []
+    finally:
+        st.stop()

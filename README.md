@@ -53,7 +53,7 @@ There is also a Telegram bot for people who prefer a chat: [docs/telegram-bot.md
   own connection. Company pages and open boards are read through their public feeds.
 - **What the AI service sees.** Your résumé text and the text of job posts go to the AI service you
   choose. Read its data policy. Free plans have daily limits that change without notice. With
-  Ollama nothing leaves your computer. See [privacy](https://satwikbasu.github.io/cv-flow/privacy.html).
+  Ollama your résumé stays on your computer, but job sites still get your search words. "Start over" in Settings keeps your AI key, licence, search settings and logs; delete the data folder (`%LOCALAPPDATA%\cv-flow` on Windows, `~/.local/share/cv-flow` on Linux) to remove everything. See [privacy](https://satwikbasu.github.io/cv-flow/privacy.html).
 - **Scanned PDFs** have no text to read. Export a text-based PDF or use a Word file.
 - **Made for India.** Pay is in lakhs a year and the scam checks are written for Indian posts.
 - **It never applies for you.** Read every tailored résumé before you send it.

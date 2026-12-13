@@ -42,17 +42,17 @@
 <tr><th scope="row"><code>logs/</code></th><td>A log for fixing problems. Keys are masked in it.</td></tr></tbody></table></div>
 <h2>What is sent, and to whom</h2>
 <ul class="plain">
-<li><b>To the AI service you choose</b> (Groq, Google, OpenRouter, another service, or nothing if you use Ollama on your computer): the text of your résumé and the text of job posts, so it can build your profile, rank jobs and reword your résumé. It also receives your key, to prove it is you. What the service does with that text is set by its own privacy policy, so read it before you pick one.</li>
+<li><b>To the AI service you choose</b> (Groq, Google, OpenRouter, another service, or nothing if you use Ollama on your computer, where your résumé stays local but job sites still receive your search words): the text of your résumé and the text of job posts, so it can build your profile, rank jobs and reword your résumé. It also receives your key, to prove it is you. What the service does with that text is set by its own privacy policy, so read it before you pick one.</li>
 <li><b>To job sites and company career pages:</b> ordinary requests for their public job lists, from your own internet connection. They can see your address like any visitor. Requests to company career pages and open boards name <code>cv-flow</code> and link to this project, as those boards ask.</li>
 <li><b>To us:</b> nothing. The app has no analytics and sends no usage data.</li>
-<li><b>If you use Pro</b> (not on sale yet): activating a licence will contact the licence server with your payment ID and email, and the app will download the Pro files.</li></ul>
+<li><b>If you use Pro</b> (not on sale yet): activating a licence will contact the licence server with a device ID, your payment ID and your email, and the app will download the Pro files.</li></ul>
 <h2>This website</h2>
 <p>It has no trackers, no cookies, no third-party fonts or scripts. It is hosted on GitHub Pages, and GitHub may keep its own server logs. Downloads come from GitHub Releases.</p>
 <h2>Server mode</h2>
 <p>On your own server the same rules apply, and the data is on that server. Anyone with the password, or with access to the server's files, can see it.</p>
 <h2>How to delete everything</h2>
-<ol class="plain"><li>In the app: Settings, Your data, Start over. It asks you to type a confirmation.</li>
-<li>Or close cv-flow and delete the folder above.</li>
+<ol class="plain"><li>In the app: Settings, Your data, Start over. It asks you to type a confirmation. It deletes your profile, résumés, jobs and history, but keeps your AI key, licence, search settings and logs.</li>
+<li>To remove everything, close cv-flow and delete the folder: <code>%LOCALAPPDATA%\cv-flow</code> on Windows, <code>~/Library/Application Support/cv-flow</code> on a Mac, <code>~/.local/share/cv-flow</code> on Linux and on a server.</li>
 <li>Then uninstall the app (Windows: Settings, Apps; Linux: delete the AppImage; server: <code>systemctl --user disable --now cvflow-web</code> and delete <code>~/cv-flow</code>).</li>
 <li>Delete the key on your AI service's page too. Text already sent stays under that service's policy.</li></ol></div></div>
 </main>

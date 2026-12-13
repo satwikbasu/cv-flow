@@ -24,6 +24,8 @@ def build(app: App) -> ft.Control:
         if ok and auth:
             token = auth.new_session()
             await ft.SharedPreferences().set(SESSION_KEY, token)
+            app._token = token
+            app._checked = (0.0, False)
             app.page.controls = []
             app.enter()
             return

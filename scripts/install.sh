@@ -144,6 +144,8 @@ show_first_password() {
     fi
     if [ -n "${line}" ]; then
         log "${line}"
+        log "The password also stays in the service log (journalctl --user -u ${SERVICE_NAME}.service)."
+        log "Change it with: ${VENV_DIR}/bin/cvflow serve --set-password"
     else
         log "No new password was shown (it appears once, on the very first start)."
         log "Set one with: ${VENV_DIR}/bin/cvflow serve --set-password"

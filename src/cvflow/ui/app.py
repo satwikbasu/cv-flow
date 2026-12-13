@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -60,6 +61,9 @@ class App:
         self.hidden: set[str] = set()  # jobs removed on screen, waiting for the Undo window
         self._timers: dict[str, threading.Timer] = {}
         self._host: ft.AnimatedSwitcher | None = None
+        self._token: str | None = None  # the login this tab entered with (server mode)
+        self._checked: tuple[float, bool] = (0.0, False)
+        self._login_shown = False
         self._side: ft.Container | None = None
         self._bar: ft.Container | None = None
 
@@ -77,8 +81,39 @@ class App:
     def wide(self) -> bool:
         return (self.page.width or 1200) >= theme.WIDE_FROM
 
+    def _allowed(self) -> bool:
+        """True on the desktop; on the server only while this tab's login is still valid.
+
+        The check reads a file, so a result is reused for a second.
+        """
+        if not self.web:
+            return True
+        now = time.monotonic()
+        if now - self._checked[0] < 1.0:
+            return self._checked[1]
+        auth = self.state.auth
+        ok = auth is not None and auth.valid(self._token)
+        self._checked = (now, ok)
+        return ok
+
+    def _lock_out(self) -> None:
+        """Forget everything on screen and show only the login."""
+        if self._login_shown:
+            return
+        self.state.unlisten(self._on_state)
+        for key in list(self._pending):
+            self.undo(key)
+        self.hidden.clear()
+        self.wizard = None
+        self._wide = self._fit = self._host = self._side = self._bar = None
+        self._checked = (0.0, False)
+        self.show_login()
+
     def go(self, page_id: str, **params: Any) -> None:
         """Open a page by id. Extension pages use their own ids."""
+        if not self._allowed():
+            self._lock_out()
+            return
         self.flush_pending()
         self.route, self.params = page_id, params
         self.gen += 1
@@ -86,11 +121,16 @@ class App:
 
     def refresh(self) -> None:
         """Draw the current page again."""
+        if not self._allowed():
+            self._lock_out()
+            return
         self.gen += 1
         self._render()
 
     def toast(self, text: str, undo: Callable[[], Any] | None = None) -> None:
         """A short message. With ``undo`` it stays for 6 seconds with an Undo action."""
+        if not self._allowed():
+            return
         kit.toast(self.page, text, undo=undo)
 
     def run_bg(
@@ -188,13 +228,23 @@ class App:
         page.on_resize = self._resized
         page.on_disconnect = self._closed
         page.on_close = self._closed
+        page.on_connect = self._reconnected
         if self.state.web:
             token = await ft.SharedPreferences().get(SESSION_KEY)
-            auth = self.state.auth
-            if auth is None or not auth.valid(str(token) if token else None):
+            self._token = str(token) if token else None
+            if not self._allowed():
                 self.show_login()
                 return
         self.enter()
+
+    def _reconnected(self, _e: Any = None) -> None:
+        """After a network drop: listen again (a set, so never twice) and draw again."""
+        if self.page.controls and self.route:
+            if self._allowed():
+                self.state.listen(self._on_state)
+                self.refresh()
+            else:
+                self._lock_out()
 
     def _closed(self, _e: Any = None) -> None:
         self.state.unlisten(self._on_state)
@@ -204,11 +254,13 @@ class App:
         """Only the login is built until the password is right."""
         from cvflow.ui.pages import login
 
+        self._login_shown = True
         self.page.controls = [login.build(self)]
         self._update()
 
     def enter(self) -> None:
         """Build the app. In server mode this runs only after a good login."""
+        self._login_shown = False
         self.state.listen(self._on_state)
         self._wide = None
         self.route = "jobs" if self.engine.ready else "setup"
@@ -217,13 +269,11 @@ class App:
 
     async def log_out(self) -> None:
         """End this browser's login."""
-        token = await ft.SharedPreferences().get(SESSION_KEY)
         if self.state.auth is not None:
-            self.state.auth.end_session(str(token) if token else None)
+            self.state.auth.end_session(self._token)
+        self._token = None
         await ft.SharedPreferences().remove(SESSION_KEY)
-        self._closed()
-        self.page.controls = []
-        self.show_login()
+        self._lock_out()
 
     # drawing
 
@@ -252,6 +302,9 @@ class App:
         box.width = max(260, min(max_w, avail - 2 * gutter))
 
     def _resized(self, _e: Any = None) -> None:
+        if not self._allowed():
+            self._lock_out()
+            return
         if self._wide is None:
             return
         if self.wide != self._wide:
@@ -267,6 +320,9 @@ class App:
         self.page.run_thread(self._live)
 
     def _live(self) -> None:
+        if not self._allowed():
+            self._lock_out()
+            return
         if self.route == "jobs":
             self.refresh()
         elif self.route not in ("setup",):
@@ -316,6 +372,9 @@ class App:
         return ft.Column([scroll, footer], spacing=0, expand=True)
 
     def _render(self) -> None:
+        if not self._allowed():
+            self._lock_out()
+            return
         if self.route == "setup":
             self._wide = self.wide
             self.page.controls = [PAGES()["setup"](self, **self.params)]
