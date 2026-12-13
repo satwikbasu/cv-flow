@@ -6,8 +6,8 @@
 <title>cv-flow: find real jobs in India, tailor your résumé</title>
 <meta name="description" content="A free app that finds jobs in India, filters out scams and stale posts, and tailors your résumé for each one. It runs on your computer. You apply yourself.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F7F6F2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14161A" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#E9EEF1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10161C" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://satwikbasu.github.io/cv-flow/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="cv-flow">
@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/brand/icon-256.png">
-<link rel="preload" href="assets/fonts/Inter-400.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 <script src="assets/site.js" defer></script>
 </head>
@@ -35,8 +35,8 @@
 
 <section class="hero"><div class="wrap">
 <div>
-<h1>Find real jobs in India. Skip the scams and the dead posts.</h1>
-<p class="lede">cv-flow searches company career pages and open job boards, throws out scams and stale listings, and tailors your résumé for each job you pick. You apply yourself.</p>
+<h1>Fewer, better applications.</h1>
+<p class="lede">Give cv-flow your résumé. It finds real jobs in India, takes out scams, stale posts and poor fits, and tailors your résumé for each one you pick. You apply yourself.</p>
 <div class="dl" id="download">
 <a class="btn win" href="https://github.com/satwikbasu/cv-flow/releases/latest/download/cv-flow-Setup-x64.exe"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 17h12"/></svg>Download for Windows</a>
 <a class="btn lin ghost" href="https://github.com/satwikbasu/cv-flow/releases/latest/download/cv-flow-x86_64.AppImage"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 17h12"/></svg>Download for Linux</a>
@@ -44,22 +44,12 @@
 <p class="dl-note">Free. Windows or Linux, 64-bit. <a href="install-windows.html">Windows steps</a> · <a href="install-linux.html">Linux steps</a> · <a href="server.html">Run it on your own server</a></p>
 <p class="dl-note only-mobile">cv-flow is a computer app. Open this page on your Windows or Linux computer to download it.</p>
 </div>
-<div class="desk" role="group" aria-label="An example search: two good jobs, two marked, three filtered out">
-<div class="desk-head"><span><b>An example search</b></span><span>312 posts checked · 41 filtered out</span></div>
-<ul>
-<li class="job" style="--i:0"><div class="t">Data analyst, Northwind Foods</div><div class="fit">91<small>fit</small></div><div class="m">Bengaluru · 2 days ago · ₹8 to 12 lakh</div></li>
-<li class="job" style="--i:0"><div class="t">Operations associate, Lakeside Pay</div><div class="fit">84<small>fit</small></div><div class="m">Remote, India · 4 days ago · ₹6 to 9 lakh</div></li>
-<li class="job" style="--i:0"><div class="t">Marketing executive, Brightline</div><div class="fit">77<small>fit</small></div><div class="m">Mumbai · 3 days ago · Pay not stated</div><div class="why"><span class="label info">No salary is stated</span> </div></li>
-<li class="job" style="--i:0"><div class="t">Content writer, Ironwood Media</div><div class="fit">71<small>fit</small></div><div class="m">Pune · 41 days ago · ₹4 to 5 lakh</div><div class="why"><span class="label warn">Posted 41 days ago, so it may be filled</span> </div></li>
-<li class="job out" style="--i:1"><div class="t"><span class="strike" style="--i:1">Back office executive, Apex Careers</span></div><div class="m">Kolkata · 1 day ago</div><div class="why"><span class="label danger">Asks you to pay a registration fee</span></div></li>
-<li class="job out" style="--i:2"><div class="t"><span class="strike" style="--i:2">Work from home, earn ₹3,000 daily</span></div><div class="m">Anywhere · 1 day ago</div><div class="why"><span class="label danger">Reads like an earn-daily offer, not a job</span></div></li>
-<li class="job out" style="--i:3"><div class="t"><span class="strike" style="--i:3">Senior analyst, 8+ years</span></div><div class="m">Hyderabad · 5 days ago</div><div class="why"><span class="label danger">Needs far more experience than you have</span></div></li>
-</ul></div>
+<figure class="sieve"><svg viewBox="0 0 1120 230" role="img" aria-label="Job posts move along a line. Scams, low pay, wrong skills and roles that are too senior fall into trays. A few good ones reach you."><path class="wire" d="M70 62H960"/><g class="slip"><rect x="40" y="40" width="58" height="38" rx="7" transform="rotate(-9 69 59)"/><rect x="54" y="46" width="58" height="38" rx="7" transform="rotate(5 83 65)"/><rect x="64" y="42" width="58" height="38" rx="7"/></g><text x="42" y="122" class="small-off">Posts in</text><g class="bars"><rect x="281" y="12" width="18" height="10" rx="3"/><rect x="281" y="28" width="18" height="10" rx="3"/><rect x="281" y="44" width="18" height="10" rx="3"/><rect x="281" y="60" width="18" height="10" rx="3"/><rect x="281" y="76" width="18" height="10" rx="3"/><rect x="281" y="92" width="18" height="10" rx="3"/></g><path class="tray bad" d="M234 132v14a14 14 0 0014 14h84a14 14 0 0014-14v-14"/><rect class="fallen" x="262" y="138" width="26" height="16" rx="3" fill="#EBC9C5" transform="rotate(-7 275 146)"/><rect class="fallen" x="296" y="139" width="26" height="16" rx="3" fill="#EBC9C5" transform="rotate(6 309 147)"/><text x="290" y="194" text-anchor="middle" class="badt">Scams</text><g class="bars"><rect x="461" y="12" width="18" height="10" rx="3"/><rect x="461" y="28" width="18" height="10" rx="3"/><rect x="461" y="44" width="18" height="10" rx="3"/><rect x="461" y="60" width="18" height="10" rx="3"/><rect x="461" y="76" width="18" height="10" rx="3"/><rect x="461" y="92" width="18" height="10" rx="3"/></g><path class="tray " d="M414 132v14a14 14 0 0014 14h84a14 14 0 0014-14v-14"/><rect class="fallen" x="442" y="138" width="26" height="16" rx="3" fill="#E7DCCB" transform="rotate(-7 455 146)"/><rect class="fallen" x="476" y="139" width="26" height="16" rx="3" fill="#E7DCCB" transform="rotate(6 489 147)"/><text x="470" y="194" text-anchor="middle" class="">Low pay</text><g class="bars"><rect x="641" y="12" width="18" height="10" rx="3"/><rect x="641" y="28" width="18" height="10" rx="3"/><rect x="641" y="44" width="18" height="10" rx="3"/><rect x="641" y="60" width="18" height="10" rx="3"/><rect x="641" y="76" width="18" height="10" rx="3"/><rect x="641" y="92" width="18" height="10" rx="3"/></g><path class="tray " d="M594 132v14a14 14 0 0014 14h84a14 14 0 0014-14v-14"/><rect class="fallen" x="622" y="138" width="26" height="16" rx="3" fill="#C9C8D6" transform="rotate(-7 635 146)"/><text x="650" y="194" text-anchor="middle" class="">Wrong skills</text><g class="bars"><rect x="821" y="12" width="18" height="10" rx="3"/><rect x="821" y="28" width="18" height="10" rx="3"/><rect x="821" y="44" width="18" height="10" rx="3"/><rect x="821" y="60" width="18" height="10" rx="3"/><rect x="821" y="76" width="18" height="10" rx="3"/><rect x="821" y="92" width="18" height="10" rx="3"/></g><path class="tray " d="M774 132v14a14 14 0 0014 14h84a14 14 0 0014-14v-14"/><rect class="fallen" x="802" y="138" width="26" height="16" rx="3" fill="#B9C8B5" transform="rotate(-7 815 146)"/><text x="830" y="194" text-anchor="middle" class="">Too senior</text><rect class="slip fly out" style="--d:0.0s;--k:k1" x="130" y="50" width="34" height="23" rx="4"/><rect class="slip fly" style="--d:-0.7s" x="130" y="50" width="34" height="23" rx="4"/><rect class="slip fly out" style="--d:-1.4s;--k:k2" x="130" y="50" width="34" height="23" rx="4"/><rect class="slip fly out" style="--d:-2.1s;--k:k3" x="130" y="50" width="34" height="23" rx="4"/><rect class="slip fly" style="--d:-2.8s" x="130" y="50" width="34" height="23" rx="4"/><rect class="slip fly out" style="--d:-3.5s;--k:k4" x="130" y="50" width="34" height="23" rx="4"/><rect class="slip fly out" style="--d:-4.2s;--k:k1" x="130" y="50" width="34" height="23" rx="4"/><rect class="slip fly" style="--d:-4.9s" x="130" y="50" width="34" height="23" rx="4"/><rect class="box" x="950" y="4" width="160" height="162" rx="26"/><text class="cap" x="974" y="38">FOR YOU</text><text class="big" x="972" y="140">5</text></svg><figcaption>Every post is read and judged one by one. You can look into each tray and check.</figcaption></figure>
 </div></section>
 
 <section style="padding-top:24px"><div class="wrap">
 <figure class="shot"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-<picture><source srcset="assets/shots/jobs-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/jobs-light.png" alt="The Jobs page of cv-flow: a short list of ranked jobs, each with a fit number, one line on why it fits, and any warning labels." width="1280" height="800"></picture>
+<picture><source srcset="assets/shots/jobs-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/jobs-light.png" alt="The Jobs page of cv-flow: the sieve with its five trays on top, and below it a short list of ranked jobs with a fit number, the pay and one line on why each fits." width="1280" height="1010"></picture>
 </figure>
 <figcaption>The Jobs page. Every card says why it fits and what to watch out for.</figcaption>
 </div></section>
@@ -68,8 +58,8 @@
 <p class="kicker">How it works</p>
 <h2>Three steps, then you are looking at jobs.</h2>
 <ol class="steps">
-<li><h3>Connect a free AI key</h3><p>cv-flow uses an AI service to read posts and write résumés. Groq has a free plan and no card is needed. The setup shows you where to click.</p></li>
-<li><h3>Add your résumé</h3><p>Drop in a PDF, Word file or text file. Say what jobs you want and where. cv-flow builds your profile and a clean résumé PDF for you to check.</p></li>
+<li><h3>Drop your résumé</h3><p>A PDF, Word or text file. cv-flow reads it on your computer, shows what it found and asks five quick questions. No résumé? Write a few lines instead.</p></li>
+<li><h3>Connect a free AI key</h3><p>It reads the posts and writes your résumé. Groq has a free plan and no card is needed. The setup shows you where to click.</p></li>
 <li><h3>Find jobs, pick, apply</h3><p>Press Find jobs. Pick the ones you like and cv-flow tailors your résumé for each. You open the post and apply yourself.</p></li>
 </ol>
 </div></section>
@@ -77,7 +67,7 @@
 <section id="filters"><div class="wrap">
 <p class="kicker">What it filters out</p>
 <h2>It reads every post so you do not have to.</h2>
-<p class="lead">Some posts are dropped and listed under "Filtered out" with the reason, so you can check. Others are kept and marked, because a doubtful job is better shown than hidden.</p>
+<p class="lead">Some posts are dropped and put in a tray with the reason, so you can check. Others are kept and marked, because a doubtful job is better shown than hidden.</p>
 <div class="two" style="margin-top:32px">
 <div class="card"><h3>Dropped, with the reason</h3>
 <ul class="ticks no">
@@ -96,7 +86,7 @@
 <li><b>Staffing firms</b> and IT services companies, so you know who the employer really is.</li>
 </ul></div>
 </div>
-<p style="margin-top:20px;color:var(--muted)">These checks are patterns, not a guarantee. A real job can be marked and a clever scam can get through. The "Filtered out" list is there so you can overrule it.</p>
+<p style="margin-top:20px;color:var(--muted)">These checks are patterns, not a guarantee. A real job can be marked and a clever scam can get through. The trays are there so you can overrule it.</p>
 </div></section>
 
 <section class="tint"><div class="wrap">
@@ -133,7 +123,7 @@
 <div class="card"><h3>Free</h3><p class="price">₹0</p>
 <p>5 jobs per search, 2 searches and 5 tailored résumés a day, all the scam and stale-post checks, company sites and open boards.</p></div>
 <div class="card pro"><h3>Pro <span class="badge">Coming soon</span></h3><p class="price">₹999 <small>once, or ₹499 for 3 months</small></p>
-<p>No daily caps from us, all ranked jobs in groups, an "I applied" tracker with reminders, a company watchlist and more. Your own AI key limits still apply.</p></div>
+<p>No daily caps from us, all ranked jobs in groups, an application board with reminders, a company watchlist and more. Your own AI key limits still apply.</p></div>
 </div>
 <p style="margin-top:20px"><a href="pricing.html">See the full comparison</a></p>
 </div></section>

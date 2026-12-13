@@ -13,9 +13,15 @@ without a terminal and without Telegram.
 
 - A desktop app for Windows and Linux, and a web app you can run on your own server
   behind a password.
-- A guided setup that connects a free AI service, reads your resume and builds your profile.
+- A setup on one page: drop your resume, see what was found, answer five quick questions,
+  connect a free AI service and watch the first search.
+- A live view of each search. Every post moves through the checks as it is read, and the ones
+  that fall out stay in a tray with the reason.
+- Resume pages with a slider from the old wording to the new.
+- Going through jobs one by one, with swipes or arrow keys, and a command box (Ctrl+K).
 - Company career sites and open job boards as job sources, next to the existing boards.
-- Checks for scam posts and for stale or reposted jobs. Jobs are marked, not hidden.
+- Checks for scam posts and for stale or reposted jobs. Clear scams are taken out, the rest are
+  marked.
 - Free limits shown in the app: how many searches and tailored resumes are left today.
 - A Windows installer (no administrator rights needed), a Linux AppImage, and a server
   install option for the web app.

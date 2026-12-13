@@ -6,8 +6,8 @@
 <title>Install on Linux | cv-flow</title>
 <meta name="description" content="Download the cv-flow AppImage, make it executable and run it. Includes what to do when FUSE is missing.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F7F6F2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14161A" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#E9EEF1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10161C" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://satwikbasu.github.io/cv-flow/install-linux.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="cv-flow">
@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/brand/icon-256.png">
-<link rel="preload" href="assets/fonts/Inter-400.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 
 </head>
@@ -36,8 +36,8 @@
 <li><h3>Download</h3><p><a class="btn" href="https://github.com/satwikbasu/cv-flow/releases/latest/download/cv-flow-x86_64.AppImage"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 17h12"/></svg>Download for Linux</a></p><p>The file is called <code>cv-flow-x86_64.AppImage</code>.</p></li>
 <li><h3>Check the file (optional)</h3><p>Download <code>SHA256SUMS</code> from the <a href="https://github.com/satwikbasu/cv-flow/releases/latest">latest release</a> to the same folder and run:</p><pre><code>sha256sum -c --ignore-missing SHA256SUMS</code></pre><p>It should print <code>OK</code> next to the AppImage.</p></li>
 <li><h3>Make it runnable and start it</h3><pre><code>chmod +x cv-flow-x86_64.AppImage
-./cv-flow-x86_64.AppImage</code></pre><p>Or right-click the file, open Properties and allow it to run as a program, then double-click it.</p></li>
-<li><h3>Answer the setup</h3><p>The first start asks for an AI key and your résumé. <a href="ai-key.html">Get a free AI key</a> first if you need one.</p></li>
+./cv-flow-x86_64.AppImage</code></pre><p>Or right-click the file, open Properties and allow it to run as a program, then double-click it. cv-flow opens in an app window of Chrome, Chromium, Edge or Brave, or in a tab of your browser. The page comes from your own computer. To stop it, press Quit cv-flow in Settings.</p></li>
+<li><h3>Answer the setup</h3><p>The first start asks for your résumé and an AI key. <a href="ai-key.html">Get a free AI key</a> first if you need one.</p></li>
 </ol>
 <h2>If it will not start</h2>
 <p>Newer Ubuntu versions do not include FUSE 2, which AppImages use. Either install it (<code>sudo apt install libfuse2t64</code> on Ubuntu 24.04, <code>libfuse2</code> on older ones), or run the file without it:</p>

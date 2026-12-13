@@ -6,8 +6,8 @@
 <title>Install on Windows | cv-flow</title>
 <meta name="description" content="Download and install cv-flow on Windows, including how to check the file and get past the Windows protected your PC screen.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F7F6F2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14161A" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#E9EEF1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10161C" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://satwikbasu.github.io/cv-flow/install-windows.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="cv-flow">
@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/brand/icon-256.png">
-<link rel="preload" href="assets/fonts/Inter-400.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 
 </head>
@@ -41,12 +41,13 @@
 <p>Windows may show a blue box titled <b>Windows protected your PC</b>. It appears because the installer is not signed with a paid publisher certificate yet, so Windows does not know it. It does not mean a virus was found.</p>
 <p>Click <b>More info</b>. A <b>Run anyway</b> button appears. Click it. If you have checked the SHA256 above, you know the file is the one we published.</p>
 <p>The installer installs for your user only and does not need administrator rights. Pick a folder or keep the default, then finish.</p></li>
-<li><h3>Open cv-flow</h3><p>Start it from the Start menu. The first time, a short setup asks for an AI key and your résumé. <a href="ai-key.html">Get a free AI key</a> first if you do not have one.</p></li>
+<li><h3>Open cv-flow</h3><p>Start it from the Start menu. The first time, a short setup asks for your résumé and an AI key. <a href="ai-key.html">Get a free AI key</a> first if you do not have one.</p></li>
 </ol>
 <h2>Your files and removing cv-flow</h2>
 <p>Your data lives in <code>%LOCALAPPDATA%\cv-flow</code>. Uninstall from Settings, Apps. The uninstaller asks whether to delete that folder too. The default is to keep it, so a reinstall finds your profile again.</p>
 <h2>If something goes wrong</h2>
-<ul class="plain"><li>The window does not open: check the Start menu again, then try once more after a restart.</li>
+<ul class="plain"><li>The window needs Microsoft Edge WebView2, which is part of Windows 10 and 11. Without it, cv-flow opens in your browser.</li>
+<li>The window does not open: check the Start menu again, then try once more after a restart.</li>
 <li>It says cv-flow is already open for this folder: close the other window or find it in the taskbar.</li>
 <li>Anything else: <a href="https://github.com/satwikbasu/cv-flow/issues/new/choose">tell us on GitHub</a>. Do not paste your AI key.</li></ul></div></div>
 </main>

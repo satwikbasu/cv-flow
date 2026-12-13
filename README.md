@@ -17,8 +17,8 @@ and continue. Guides, pricing and answers are on the [website](https://satwikbas
 ## Start in 60 seconds
 
 1. Install and open cv-flow.
-2. Connect a free AI service. Groq is the easiest: [get a key](https://satwikbasu.github.io/cv-flow/ai-key.html).
-3. Add your résumé (PDF, Word or text) and say which jobs and places you want.
+2. Drop your résumé (PDF, Word or text) and answer five quick questions. No résumé? Write a few lines.
+3. Connect a free AI service. Groq is the easiest: [get a key](https://satwikbasu.github.io/cv-flow/ai-key.html).
 4. Press **Find jobs**. Press **Tailor résumé** on the ones you like. It rewords what you wrote and blocks new numbers, tools and seniority claims, so read the result before you open the post and apply.
 
 ## What it filters
@@ -32,7 +32,7 @@ with the reason so you can check.
 ## Free and Pro
 
 Free: 5 jobs per search, 2 searches and 5 tailored résumés a day, all the checks, your own AI key.
-Pro (coming soon, not on sale yet): no daily caps from us, a tracker, a company watchlist and more;
+Pro (coming soon, not on sale yet): no daily caps from us, an application board, a company watchlist and more;
 your own AI key limits still apply. See [pricing](https://satwikbasu.github.io/cv-flow/pricing.html).
 
 ## Run it on your own server
@@ -63,6 +63,7 @@ There is also a Telegram bot for people who prefer a chat: [docs/telegram-bot.md
 ```bash
 pip install -e ".[dev,app]"
 pytest && ruff check . && mypy
+cd web && npm ci && npm test && npm run build       # only when you change the pages
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [docs/building.md](docs/building.md) for packaging and

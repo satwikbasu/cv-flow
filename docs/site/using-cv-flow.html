@@ -6,8 +6,8 @@
 <title>Using cv-flow | cv-flow</title>
 <meta name="description" content="How to use cv-flow: first-run setup, finding jobs, reading the flags, tailoring a résumé and the settings.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F7F6F2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14161A" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#E9EEF1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10161C" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://satwikbasu.github.io/cv-flow/using-cv-flow.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="cv-flow">
@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/brand/icon-256.png">
-<link rel="preload" href="assets/fonts/Inter-400.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 
 </head>
@@ -33,36 +33,37 @@
 </div></header>
 <main id="main" tabindex="-1">
 <div class="page"><div class="wrap narrow"><h1>Using cv-flow</h1><p class="intro">A walk through the app, from the first start to a tailored résumé.</p><h2>First start</h2>
-<p>A setup with four short steps. You can go back at any step and your answers are kept.</p>
+<p>One page that grows as you answer. Your answers are kept, and you can tap one to change it.</p>
 <div class="two" style="margin:16px 0 8px">
-<figure class="shot" style="margin:0"><picture><source srcset="assets/shots/wizard-key-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/wizard-key-light.png" alt="The setup step where you pick an AI service and paste a key." width="1280" height="800" loading="lazy" decoding="async"></picture><figcaption>1. Connect an AI service.</figcaption></figure>
-<figure class="shot" style="margin:0"><picture><source srcset="assets/shots/wizard-resume-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/wizard-resume-light.png" alt="The setup step where you add your résumé and say what jobs and places you want." width="1280" height="800" loading="lazy" decoding="async"></picture><figcaption>2. Add your résumé and what you look for.</figcaption></figure></div>
-<ol class="plain"><li>Connect an AI service. <a href="ai-key.html">Help with the key.</a></li>
-<li>Add your résumé (PDF, Word or text, up to 5 MB) and say which jobs, places and years of experience, and optionally the pay you want.</li>
-<li>Wait while cv-flow reads your résumé, writes your profile and builds your résumé PDF. It can take a few minutes.</li>
-<li>Check the résumé and the notes, then press Find jobs.</li></ol>
+<figure class="shot" style="margin:0"><picture><source srcset="assets/shots/wizard-key-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/wizard-key-light.png" alt="The setup step where you pick an AI service and paste a key." width="1280" height="1010" loading="lazy" decoding="async"></picture><figcaption>Connecting an AI service.</figcaption></figure>
+<figure class="shot" style="margin:0"><picture><source srcset="assets/shots/wizard-resume-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/wizard-resume-light.png" alt="The setup step where you add your résumé and say what jobs and places you want." width="1280" height="1010" loading="lazy" decoding="async"></picture><figcaption>After you drop your résumé: what cv-flow found, and five quick questions.</figcaption></figure></div>
+<ol class="plain"><li>Drop your résumé (PDF, Word or text, up to 5 MB). cv-flow reads it on your computer, without AI, and shows what it found. LinkedIn's "Save to PDF" file works too. No résumé? Choose <b>Write a few lines instead</b>.</li>
+<li>Answer five quick questions: the job, the places, your experience, the pay and when to search.</li>
+<li>Connect an AI service. <a href="ai-key.html">Help with the key.</a></li>
+<li>Wait while cv-flow writes your profile and builds your résumé PDF. It can take a few minutes.</li>
+<li>Read the notes and the PDF, then press <b>Find jobs</b>.</li></ol>
 <p>A scanned PDF that is only a picture cannot be read. Export a text-based PDF or a Word file instead.</p>
 <h2>Finding jobs</h2>
-<p>Press <b>Find jobs</b>. You see what it is doing and can keep using the app. The line under the button tells you what the last search covered and how many posts were filtered out. A free search shows 5 jobs, and the app tells you how many searches and résumés are left today.</p>
-<figure class="shot" style="margin:16px 0"><picture><source srcset="assets/shots/jobs-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/jobs-light.png" alt="The Jobs page with ranked job cards." width="1280" height="800" loading="lazy" decoding="async"></picture></figure>
-<p>Each card shows the pay if the post states it, a fit number, one line on why it fits and any flags. Press the title to open the whole post, with the reasons it fits and the concerns in plain words. <b>Not for me</b> removes a job (you get a few seconds to undo it). For jobs on a company's own career page you can check whether the post is still open.</p>
-<figure class="shot" style="margin:16px 0"><picture><source srcset="assets/shots/job-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/job-light.png" alt="A job detail page with the reasons it fits, concerns and the full job text." width="1280" height="800" loading="lazy" decoding="async"></picture></figure>
-<h2>What was filtered out</h2>
-<p>Under <b>Filtered out</b> is every post that was dropped, grouped by reason, likely scams first. If a real job was dropped, <a href="https://github.com/satwikbasu/cv-flow/issues/new/choose">tell us</a> and say which check was wrong.</p>
+<p>Press <b>Find jobs</b>. Each post moves through the sieve as it is read: it falls into a tray with the reason, or it reaches you. A search takes 2 to 5 minutes, and you can do something else meanwhile. A free search shows 5 jobs, and the app tells you how many searches and résumés are left today.</p>
+<figure class="shot" style="margin:16px 0"><picture><source srcset="assets/shots/jobs-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/jobs-light.png" alt="The Jobs page with ranked job cards." width="1280" height="1010" loading="lazy" decoding="async"></picture></figure>
+<p>Prefer one at a time? <b>One by one</b> shows the jobs as cards: swipe or use the arrow keys. Each card shows the pay if the post states it, a fit number, one line on why it fits and any flags. Press the title to open the whole post, with the reasons it fits and the concerns in plain words. <b>Not for me</b> removes a job (you get a few seconds to undo it). For jobs on a company's own career page you can check whether the post is still open.</p>
+<figure class="shot" style="margin:16px 0"><picture><source srcset="assets/shots/job-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/job-light.png" alt="A job detail page with the reasons it fits, concerns and the full job text." width="1280" height="1010" loading="lazy" decoding="async"></picture></figure>
+<h2>What was taken out</h2>
+<p>Tap a tray to see every post that fell into it and why: likely scams, low pay, skills you lack, too senior, or not a match. If a real job was dropped, <a href="https://github.com/satwikbasu/cv-flow/issues/new/choose">tell us</a> and say which check was wrong.</p>
 <h2>Tailoring your résumé</h2>
-<p>Press <b>Tailor résumé</b> on a job you like. cv-flow reorders and rewords your résumé for that post and builds a PDF. Press <b>What changed</b> to read the differences before you send it. It rewords what you wrote and blocks new numbers, tools and seniority claims, but you are the one who signs it, so read it.</p>
-<figure class="shot" style="margin:16px 0"><picture><source srcset="assets/shots/resumes-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/resumes-light.png" alt="The Résumés page with the master résumé and tailored ones, each with a Save PDF button." width="1280" height="800" loading="lazy" decoding="async"></picture></figure>
+<p>Press <b>Tailor résumé</b> on a job you like. cv-flow reorders and rewords your résumé for that post and builds a PDF. Open it under <b>Résumés</b> and move the slider from <b>Before</b> to <b>After</b> to see each reworded line on the page. It rewords what you wrote and blocks new numbers, tools and seniority claims, but you are the one who signs it, so read it.</p>
+<figure class="shot" style="margin:16px 0"><picture><source srcset="assets/shots/resumes-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/resumes-light.png" alt="The Résumés page with the master résumé and tailored ones, each with a Save PDF button." width="1280" height="1010" loading="lazy" decoding="async"></picture></figure>
 <p>Your tailored résumés are all on the Résumés page, newest first.</p>
 <h2>Applying</h2>
-<p>Press <b>Open post</b> and apply on the employer's page. cv-flow never fills in or sends an application for you. There is also a Share on WhatsApp option on each card if you want to send a job to a friend.</p>
+<p>Press <b>Open post</b> and apply on the employer's page. cv-flow never fills in or sends an application for you. To send a job to a friend, press <b>WhatsApp</b> on its page.</p>
 <h2>Settings</h2>
-<figure class="shot" style="margin:16px 0"><picture><source srcset="assets/shots/settings-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/settings-light.png" alt="The Settings page with what to look for, where to look and the AI service." width="1280" height="800" loading="lazy" decoding="async"></picture></figure>
+<figure class="shot" style="margin:16px 0"><picture><source srcset="assets/shots/settings-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/shots/settings-light.png" alt="The Settings page with what to look for, where to look and the AI service." width="1280" height="1010" loading="lazy" decoding="async"></picture></figure>
 <ul class="plain"><li><b>What to look for:</b> job terms, places, pay and years of experience.</li>
 <li><b>Where to look:</b> company sites and open boards are on. LinkedIn, Indeed and Naukri are off, and each shows a warning the first time you switch it on.</li>
 <li><b>AI service:</b> change the provider or key, with a test.</li>
-<li><b>Daily search:</b> off by default. It runs only while cv-flow is open.</li>
+<li><b>Daily search:</b> off by default. It runs while cv-flow is open. If it was closed at that time, it searches when you open it.</li>
 <li><b>Appearance:</b> light, dark or follow your system.</li>
-<li><b>Your data:</b> where the folder is, open it, or start over.</li></ul>
+<li><b>Your data:</b> export it, open the folder, or start over.</li></ul>
 <h2>Updating</h2>
 <p>Download the newest installer or AppImage from the <a href="https://github.com/satwikbasu/cv-flow/releases/latest">releases page</a> and run it over the old one. Your data stays where it is.</p></div></div>
 </main>
