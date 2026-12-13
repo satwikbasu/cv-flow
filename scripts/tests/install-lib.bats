@@ -25,6 +25,7 @@ stub_curl() {
     [ "${FLAG_NONINTERACTIVE}" = "0" ]
     [ "${FLAG_NO_SERVICES}" = "0" ]
     [ "${FLAG_REF}" = "" ]
+    [ "${FLAG_MODE}" = "" ]
 }
 
 @test "parse_install_args reads all flags" {
@@ -58,6 +59,40 @@ stub_curl() {
     run parse_install_args --help
     [ "${status}" -eq 10 ]
     [[ "${output}" == *"Usage:"* ]]
+}
+
+@test "parse_install_args reads --web and --telegram" {
+    parse_install_args --web
+    [ "${FLAG_MODE}" = "web" ]
+    parse_install_args --telegram --non-interactive
+    [ "${FLAG_MODE}" = "telegram" ]
+}
+
+@test "parse_install_args rejects --web together with --telegram" {
+    run parse_install_args --web --telegram
+    [ "${status}" -eq 2 ]
+}
+
+@test "choose_mode keeps today's behaviour without a terminal: the bot" {
+    FLAG_MODE="" FLAG_NONINTERACTIVE=1
+    [ "$(choose_mode)" = "telegram" ]
+}
+
+@test "choose_mode follows the flag" {
+    FLAG_MODE=web FLAG_NONINTERACTIVE=1
+    [ "$(choose_mode)" = "web" ]
+}
+
+@test "choose_mode asks, and 2 means the Telegram bot" {
+    prompt_line() { printf '2'; }
+    FLAG_MODE="" FLAG_NONINTERACTIVE=0
+    [ "$(choose_mode)" = "telegram" ]
+}
+
+@test "choose_mode defaults to the web app on an empty answer" {
+    prompt_line() { printf ''; }
+    FLAG_MODE="" FLAG_NONINTERACTIVE=0
+    [ "$(choose_mode)" = "web" ]
 }
 
 # --- config injection ------------------------------------------------------

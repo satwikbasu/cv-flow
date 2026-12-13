@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install package
-        run: pip install -e ".[dev]" -c constraints.txt
+        run: pip install -e ".[dev,app]" -c constraints.txt
       - name: Install tectonic (pinned, checksum-verified)
         run: |
           mkdir -p "$HOME/.local/bin"
@@ -39,6 +39,52 @@ jobs:
       - run: ruff check .
       - run: mypy src
       - run: pytest -q
+
+  test-windows:
+    # The app ships for Windows, so its tests must pass there too.
+    runs-on: windows-latest
+    env:
+      TECTONIC_WIN_URL: "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-pc-windows-msvc.zip"
+      TECTONIC_WIN_SHA: "f61ce51f0b0ade1015b7de7ef368541c5424e9756ecbd0d7af97d6d48030845f"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: pip install -e ".[dev,app]" -c constraints.txt
+      - name: Install tectonic (pinned, checksum-verified)
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "tectonic.zip"
+          Invoke-WebRequest -Uri $env:TECTONIC_WIN_URL -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $env:TECTONIC_WIN_SHA) { throw "tectonic checksum mismatch" }
+          $dir = Join-Path $env:RUNNER_TEMP "tectonic"
+          Expand-Archive $zip -DestinationPath $dir
+          Add-Content $env:GITHUB_PATH $dir
+      - run: pytest -q
+
+  ui:
+    # Browser tests of the web app. Skips cleanly while tests/ui does not exist.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Look for UI tests
+        id: has
+        run: |
+          if [ -d tests/ui ]; then echo "found=true" >> "$GITHUB_OUTPUT"; else echo "No tests/ui folder; skipping."; fi
+      - uses: actions/setup-python@v7
+        if: steps.has.outputs.found == 'true'
+        with:
+          python-version: "3.12"
+      - name: Install package and Chromium
+        if: steps.has.outputs.found == 'true'
+        run: |
+          pip install -e ".[dev,app]" playwright -c constraints.txt
+          playwright install --with-deps chromium
+      - name: Run UI tests
+        if: steps.has.outputs.found == 'true'
+        run: pytest -q tests/ui
 
   shellcheck:
     runs-on: ubuntu-latest
@@ -132,3 +178,17 @@ jobs:
           out="$(sudo -u cvflow -H env CVFLOW_SKIP_VALIDATION=1 CVFLOW_SKIP_TECTONIC_WARM=1 scripts/install.sh --non-interactive)"
           printf '%s\n' "$out"
           printf '%s\n' "$out" | grep -q "already"
+      - name: Web install writes a valid unit and converges
+        # --web adds the app extra and a second unit that runs cvflow serve on
+        # loopback; running it again must change nothing.
+        run: |
+          sudo -u cvflow -H env CVFLOW_SKIP_TECTONIC_WARM=1 scripts/install.sh --web
+          unit="/home/cvflow/.config/systemd/user/cvflow-web.service"
+          test -f "$unit"
+          grep -q '^Environment=PATH=%h/.local/bin' "$unit"
+          grep -q 'serve --host 127.0.0.1 --port 8420' "$unit"
+          systemd-analyze verify "$unit"
+          out="$(sudo -u cvflow -H env CVFLOW_SKIP_TECTONIC_WARM=1 scripts/install.sh --web)"
+          printf '%s\n' "$out"
+          printf '%s\n' "$out" | grep -q "already up to date"
+          printf '%s\n' "$out" | grep -q "ssh -L 8420:127.0.0.1:8420"

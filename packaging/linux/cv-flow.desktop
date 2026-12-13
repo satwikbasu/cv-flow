@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=cv-flow
+GenericName=Job finder
+Comment=Find jobs that fit you and tailor your resume for each one
+Exec=cv-flow
+Icon=cv-flow
+Terminal=false
+Categories=Office;Utility;
+Keywords=jobs;resume;cv;career;
+StartupNotify=true
+StartupWMClass=cv-flow

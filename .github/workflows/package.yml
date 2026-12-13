@@ -1,0 +1,124 @@
+name: Package
+
+# Builds the Windows installer and the Linux AppImage and smoke-tests the packaged
+# apps. Does not publish anything. Runs on manual dispatch, on pushes to dev that
+# touch packaging, pyproject or src, and is called by the release workflow.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - "packaging/**"
+      - "pyproject.toml"
+      - "constraints.txt"
+      - "src/**"
+      - ".github/workflows/package.yml"
+  workflow_call:
+    inputs:
+      retention-days:
+        type: number
+        default: 1
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: python -m pip install ".[app]" -r packaging/requirements-build.txt -c constraints.txt
+
+      - name: Build bundle
+        run: python packaging/build.py
+
+      # The Windows build has no console, so the result goes to a file.
+      - name: Smoke test the bundle
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "smoke-bundle.txt"
+          $p = Start-Process dist\cv-flow\cv-flow.exe -ArgumentList "--smoke-test", $out -Wait -PassThru
+          Get-Content $out
+          if ($p.ExitCode -ne 0) { exit 1 }
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          function Find-Iscc {
+            Get-ChildItem -Path ${env:ProgramFiles(x86)}, $env:ProgramFiles -Filter ISCC.exe `
+              -Recurse -Depth 1 -ErrorAction SilentlyContinue |
+              Where-Object { $_.DirectoryName -like '*Inno Setup*' } |
+              Sort-Object FullName | Select-Object -First 1 -ExpandProperty FullName
+          }
+          $iscc = Find-Iscc
+          if (-not $iscc) {
+            choco install innosetup --no-progress -y
+            $iscc = Find-Iscc
+          }
+          $version = python packaging/build.py --print-version
+          Write-Host "Using $iscc for $version"
+          & $iscc /DAppVersion=$version packaging\windows\cv-flow.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install it and smoke test the installed copy
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist\cv-flow-Setup-*-x64.exe | Select-Object -First 1
+          $dir = Join-Path $env:RUNNER_TEMP "cv-flow-installed"
+          $i = Start-Process $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOICONS", "/DIR=`"$dir`"" -Wait -PassThru
+          if ($i.ExitCode -ne 0) { exit $i.ExitCode }
+          $out = Join-Path $env:RUNNER_TEMP "smoke-installed.txt"
+          $p = Start-Process (Join-Path $dir "cv-flow.exe") -ArgumentList "--smoke-test", $out -Wait -PassThru
+          Get-Content $out
+          if ($p.ExitCode -ne 0) { exit 1 }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/cv-flow-Setup-*-x64.exe
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days || 7 }}
+
+  linux:
+    name: Linux AppImage
+    # The oldest supported runner: the bundle runs on systems with this glibc or newer.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: python -m pip install ".[app]" -r packaging/requirements-build.txt -c constraints.txt
+
+      - name: Build bundle
+        run: python packaging/build.py
+
+      - name: Smoke test the bundle
+        run: dist/cv-flow/cv-flow --smoke-test
+
+      - name: Build AppImage
+        run: sh packaging/linux/build_appimage.sh
+
+      - name: Smoke test the AppImage
+        run: APPIMAGE_EXTRACT_AND_RUN=1 dist/cv-flow-*-x86_64.AppImage --smoke-test
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist/cv-flow-*-x86_64.AppImage
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days || 7 }}
