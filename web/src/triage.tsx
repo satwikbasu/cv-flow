@@ -1,6 +1,6 @@
 // The shortlist one card at a time: drag it, press an arrow key, or use the buttons.
 import { AnimatePresence, motion, useMotionValue, useTransform } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { call, type Job, type JobsView, useData } from './api'
 import { Safe, tailor } from './jobs'
 import { jobPath, Link } from './nav'
@@ -86,7 +86,8 @@ export function TriageScreen() {
     setDone(done.slice(0, -1))
   }
 
-  useEffect(() => {
+  // Before the card is painted, so the first key press is never lost.
+  useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('[role=dialog]')) return
       const w = ({ ArrowRight: 'keep', ArrowUp: 'tailor', ArrowLeft: 'skip' } as const)[e.key as 'ArrowUp']

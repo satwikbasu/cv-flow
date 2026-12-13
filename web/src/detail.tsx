@@ -1,6 +1,6 @@
 // One job in full: fit, skills, safety, what to know and the whole post.
 import { AnimatePresence, motion } from 'motion/react'
-import { type CSSProperties, useEffect, useState } from 'react'
+import { type CSSProperties, useLayoutEffect, useState } from 'react'
 import { call, type FullJob, type JobsView, useData } from './api'
 import { Safe, TailorButton } from './jobs'
 import { go, jobPath, Link } from './nav'
@@ -133,7 +133,7 @@ export function DetailScreen({ id }: { id: string }) {
   const near = (step: number) => list[(at + step + list.length) % list.length]
   const many = at >= 0 && list.length > 1
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (!many || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) return
       if (e.key === 'ArrowRight') go(jobPath(near(1).id))
