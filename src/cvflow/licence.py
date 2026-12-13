@@ -116,9 +116,11 @@ def _post_json(url: str, body: dict[str, str]) -> dict[str, Any]:
     from urllib.error import HTTPError, URLError
     from urllib.request import Request, urlopen
 
+    from cvflow import __version__
+
     req = Request(  # noqa: S310 (https by config)
         url, data=json.dumps(body).encode(), method="POST",
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "User-Agent": f"cv-flow/{__version__}"},
     )
     try:
         with urlopen(req, timeout=30) as resp:  # noqa: S310

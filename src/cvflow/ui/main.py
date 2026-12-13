@@ -103,7 +103,7 @@ def asgi_app(state: State) -> Any:
 
     return flet_fastapi.app(
         _page_main(state), no_cdn=True, assets_dir=ASSETS, app_name="cv-flow",
-        session_timeout_seconds=7 * 86400,
+        session_timeout_seconds=3600,
     )
 
 
