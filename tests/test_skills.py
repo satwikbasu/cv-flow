@@ -71,3 +71,9 @@ def test_candidate_skills_file_is_well_formed():
     # every synonym resolves to a real skill (a dangling alias never matches anything)
     for alias, canonical in syn.items():
         assert canonical in have, f"synonym {alias!r} -> {canonical!r} not in skills"
+
+
+def test_a_longer_or_shorter_name_for_the_same_tool_counts():
+    have = frozenset({"excel", "meta ads"})
+    assert uncovered_skills(["MS Excel", "Meta Ads Manager", "java"], have, {}) == ["java"]
+    assert uncovered_skills(["javascript"], frozenset({"java"}), {}) == ["javascript"]

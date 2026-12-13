@@ -78,6 +78,8 @@ _PLAN_MAX_TOKENS = 8192
 _PROJECT_PREVIEW_CHARS = 600
 
 _LATEX_CMD_RE = re.compile(r"\\[A-Za-z]+")
+# Models like special hyphens and spaces that many resume fonts cannot print.
+_PLAIN_CHARS = {0x2010: "-", 0x2011: "-", 0x00A0: " ", 0x202F: " ", 0x2009: " ", 0x200B: None}
 _LATEX_SPECIALS = "%&#_$^~"
 
 
@@ -365,9 +367,11 @@ class ResumeTailor:
             return {}
         out: dict[str, str] = {}
         for original, reword in zip(candidates, rewrites, strict=False):
+            if not isinstance(reword, str):
+                continue
+            reword = reword.translate(_PLAIN_CHARS)
             if (
-                isinstance(reword, str)
-                and reword.strip()
+                reword.strip()
                 and reword != original
                 and self._guard_ok(original, reword)
                 and self._latex_ok(original, reword)
@@ -510,6 +514,8 @@ class ResumeTailor:
             )
             if result.returncode != 0:
                 raise CompileError(result.stderr[-2000:])
+            # Kept beside the PDF so add-ons can export the same document in other formats.
+            shutil.copyfile(tailored_path, outdir / f"{stem}.tex")
             return outdir / f"{stem}.pdf"
         finally:
             tailored_path.unlink(missing_ok=True)

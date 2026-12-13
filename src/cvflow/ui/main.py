@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import hashlib
 import logging
-import socket
+import sys
 from collections.abc import Callable
 from importlib import resources
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import flet as ft
 
@@ -28,26 +27,38 @@ class AlreadyRunning(SystemExit):
     """Another cv-flow is using this folder."""
 
 
-def hold_home(home: Path) -> socket.socket:
+def hold_home(home: Path) -> IO[str]:
     """Claim the data folder for this process. A second start gets a clear message instead of
-    two programs writing the same database. The claim ends with the process, even a crash."""
-    digest = hashlib.sha256(str(home.resolve()).encode()).digest()
-    port = 49152 + int.from_bytes(digest[:2], "big") % 16000
-    sock = socket.socket()
+    two programs writing the same database. The system drops the lock with the process, even
+    after a crash."""
+    lock = (home / "app.lock").open("a", encoding="utf-8")
     try:
-        sock.bind(("127.0.0.1", port))
+        if sys.platform == "win32":
+            import msvcrt
+
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
-        sock.close()
+        lock.close()
         raise AlreadyRunning(
             "cv-flow is already open for this folder. Close the other window first, or look "
             "for it in your taskbar."
         ) from None
-    return sock
+    return lock
 
 
-def _secrets(state: State) -> list[str]:
-    llm = state.engine.config.llm
-    return [llm.distillation.api_key, llm.tailoring.api_key]
+def _tell(message: str) -> None:
+    """Show a message before there is a window. The Windows app has no console to print to."""
+    if sys.platform == "win32":
+        import ctypes
+
+        ctypes.windll.user32.MessageBoxW(None, message, "cv-flow", 0x40)
+    else:
+        print(message, file=sys.stderr)
 
 
 def make_state(*, web: bool, build: Callable[..., Any] | None = None, **kw: Any) -> State:
@@ -55,7 +66,7 @@ def make_state(*, web: bool, build: Callable[..., Any] | None = None, **kw: Any)
     home = home_mod.prepare(home_mod.data_home())
     extra: dict[str, Any] = {"build": build} if build else {}
     state = State(home, web=web, **extra, **kw)
-    configure_logging(_secrets(state), file=home / "logs" / "app.log")
+    configure_logging(state.secrets, file=home / "logs" / "app.log")
     state.start_background()
     return state
 
@@ -70,7 +81,11 @@ def _page_main(state: State) -> Callable[[ft.Page], Any]:
 def desktop() -> None:
     """Open cv-flow in its own window."""
     home = home_mod.prepare(home_mod.data_home())
-    _guard = hold_home(home)
+    try:
+        _guard = hold_home(home)
+    except AlreadyRunning as exc:
+        _tell(str(exc))
+        raise SystemExit(1) from None
     state = make_state(web=False)
     ft.run(
         _page_main(state), assets_dir=ASSETS, view=ft.AppView.FLET_APP,
@@ -78,21 +93,18 @@ def desktop() -> None:
     del _guard
 
 
-def asgi_app(state: State, upload_dir: str | None = None) -> Any:
-    """The web app as an ASGI application (uvicorn serves it)."""
+def asgi_app(state: State) -> Any:
+    """The web app as an ASGI application (uvicorn serves it).
+
+    No upload folder is given, so there is no upload address to protect: a chosen résumé arrives
+    over the logged-in connection.
+    """
     import flet_web.fastapi as flet_fastapi
 
-    updir = upload_dir or str(state.home / "data" / "web-upload")
-    Path(updir).mkdir(parents=True, exist_ok=True)
     return flet_fastapi.app(
-        _page_main(state), no_cdn=True, assets_dir=ASSETS, upload_dir=updir,
-        secret_key=_secret_key(state), app_name="cv-flow",
+        _page_main(state), no_cdn=True, assets_dir=ASSETS, app_name="cv-flow",
         session_timeout_seconds=7 * 86400,
     )
-
-
-def _secret_key(state: State) -> str:
-    return hashlib.sha256(b"cvflow-upload|" + str(state.home).encode()).hexdigest()
 
 
 def _is_loopback(host: str) -> bool:

@@ -130,7 +130,7 @@ def test_filtered_list_puts_likely_scams_first():
     ])
     assert groups[0][1] is True and groups[0][0].startswith("Looks like a scam")
     assert groups[1][0] == "Pay below your minimum" and len(groups[1][2]) == 2
-    assert groups[1][2][0] == "Analyst at Acme: 3 LPA < 6"
+    assert groups[1][2][0] == "Analyst at Acme: 3 lakh, under your minimum of 6"
     assert len(groups) == 2
 
 

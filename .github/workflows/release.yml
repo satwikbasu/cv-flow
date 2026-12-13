@@ -1,0 +1,103 @@
+name: Release
+
+# Push a tag vX.Y.Z (matching the version in pyproject.toml) to build the Windows
+# installer and the Linux AppImage, smoke-test both, and publish them as a GitHub
+# Release with SHA256SUMS and unversioned copies for stable download links.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tag must match the package version and have a changelog entry
+        id: version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          # A test build (v0.2.0-rc1) builds the code of the version it names.
+          base="${tag%%-*}"
+          app="$(python3 packaging/build.py --print-version)"
+          if [ "$base" != "$app" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $app in pyproject.toml"
+            exit 1
+          fi
+          if ! grep -q "^## \[$app\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## [$app]' section"
+            exit 1
+          fi
+          # Only suffixed tags are pre-releases: /releases/latest links skip those.
+          case "$tag" in *-*) pre=true ;; *) pre=false ;; esac
+          echo "version=$app" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$pre" >> "$GITHUB_OUTPUT"
+
+  package:
+    name: Build and test
+    needs: check
+    uses: ./.github/workflows/package.yml
+    with:
+      retention-days: 1
+
+  publish:
+    name: Publish release
+    needs: [check, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      PRERELEASE: ${{ needs.check.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Checksums and release notes
+        run: |
+          cd release
+          cp "cv-flow-Setup-$VERSION-x64.exe" cv-flow-Setup-x64.exe
+          cp "cv-flow-$VERSION-x86_64.AppImage" cv-flow-x86_64.AppImage
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+          cd ..
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          cat >> notes.md <<EOF
+
+          ---
+          Windows: download \`cv-flow-Setup-$VERSION-x64.exe\` and run it.
+          Linux: download the \`.AppImage\`, make it executable and run it.
+          Check downloads against \`SHA256SUMS\`.
+          EOF
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags="--latest"
+          if [ "$PRERELEASE" = "true" ]; then flags="--prerelease --latest=false"; fi
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "cv-flow $GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            --verify-tag $flags

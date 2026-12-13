@@ -63,7 +63,8 @@ def _groups(app: App, jobs: list[Any]) -> list[tuple[str, list[Any]]]:
         return [("", jobs)]
     if app.ext is not None and hasattr(app.ext, "group"):
         try:
-            return list(app.ext.group(jobs))
+            return list(app.ext.group(jobs, app.engine.store.cruxes(
+                [j.job_id for j in jobs])))
         except Exception:  # noqa: BLE001 (fall back to the plain split)
             log.exception("add-on grouping failed")
     paid = [j for j in jobs if j.ctc_lpa]
@@ -126,7 +127,8 @@ def _filtered(last: Any) -> ft.Control | None:
     total = sum(len(g[2]) for g in groups)
     if not total:
         return None
-    body = ft.Column(visible=False, spacing=S.LG, tight=True)
+    body = ft.Column(spacing=S.LG, tight=True)
+    box = ft.Container(body, visible=False, padding=ft.Padding.symmetric(horizontal=S.XS))
     for reason, scam, lines in groups:
         color = C.DANGER if scam else C.INK
         head = ft.Row([kit.text(reason, weight="semi", color=color),
@@ -138,9 +140,9 @@ def _filtered(last: Any) -> ft.Control | None:
     chevron = ft.Icon(ft.Icons.EXPAND_MORE, size=20, color=C.MUTED)
 
     def toggle(_e: Any) -> None:
-        body.visible = not body.visible
-        chevron.icon = ft.Icons.EXPAND_LESS if body.visible else ft.Icons.EXPAND_MORE
-        body.update()
+        box.visible = not box.visible
+        chevron.icon = ft.Icons.EXPAND_LESS if box.visible else ft.Icons.EXPAND_MORE
+        box.update()
         chevron.update()
 
     head_row = ft.Container(
@@ -149,7 +151,7 @@ def _filtered(last: Any) -> ft.Control | None:
         on_click=toggle, ink=True, border_radius=R.CONTROL, height=44, key="filtered-toggle",
         padding=ft.Padding.symmetric(horizontal=S.XS),
     )
-    return kit.card(ft.Column([head_row, body], spacing=S.SM, tight=True), padding=S.LG)
+    return kit.card(ft.Column([head_row, box], spacing=S.SM, tight=True), padding=S.LG)
 
 
 def _why_empty(last: Any) -> str:

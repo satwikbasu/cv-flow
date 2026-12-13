@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install on Windows | cv-flow</title>
+<meta name="description" content="Download and install cv-flow on Windows, including how to check the file and get past the Windows protected your PC screen.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F7F6F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161A" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://satwikbasu.github.io/cv-flow/install-windows.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cv-flow">
+<meta property="og:title" content="Install on Windows | cv-flow">
+<meta property="og:description" content="Download and install cv-flow on Windows, including how to check the file and get past the Windows protected your PC screen.">
+<meta property="og:url" content="https://satwikbasu.github.io/cv-flow/install-windows.html">
+<meta property="og:image" content="https://satwikbasu.github.io/cv-flow/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cv-flow: find real jobs in India and tailor your resume for each one">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/brand/icon-256.png">
+<link rel="preload" href="assets/fonts/Inter-400.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="site-header"><div class="wrap">
+<a class="brand" href="index.html"><img src="assets/brand/icon.svg" alt="" width="32" height="32">cv-flow</a>
+<nav class="site-nav" aria-label="Main"><ul><li><a href="pricing.html">Pricing</a></li><li><a href="install-windows.html" aria-current="page">Install</a></li><li><a href="using-cv-flow.html">Using cv-flow</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li></ul></nav>
+</div></header>
+<main id="main" tabindex="-1">
+<div class="page"><div class="wrap narrow"><h1>Install on Windows</h1><p class="intro">Download the installer, run it, and cv-flow opens. It takes about three minutes.</p><p class="facts"><span><b>You need:</b> Windows 64-bit</span><span><b>Time:</b> about 3 minutes</span></p><div class="notice"><p>The first release with an installer is still being published. If the download button gives a "not found" page, check the <a href="https://github.com/satwikbasu/cv-flow/releases">releases page</a>.</p></div>
+<ol class="doc">
+<li><h3>Download</h3><p><a class="btn" href="https://github.com/satwikbasu/cv-flow/releases/latest/download/cv-flow-Setup-x64.exe"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 17h12"/></svg>Download for Windows</a></p><p>The file is called <code>cv-flow-Setup-x64.exe</code>. Your browser may warn that it is not commonly downloaded. That is because it is new. Choose Keep.</p></li>
+<li><h3>Check the file (optional, takes a minute)</h3><p>Open PowerShell in your Downloads folder and run:</p><pre><code>Get-FileHash .\cv-flow-Setup-x64.exe -Algorithm SHA256</code></pre>
+<p>Open the <a href="https://github.com/satwikbasu/cv-flow/releases/latest">latest release</a>, download <code>SHA256SUMS</code> and look for the line that ends with <code>cv-flow-Setup-x64.exe</code>. The long number must match the one PowerShell printed. If it does not, delete the file and download again.</p></li>
+<li id="smartscreen"><h3>Run it, and get past "Windows protected your PC"</h3>
+<p>Windows may show a blue box titled <b>Windows protected your PC</b>. It appears because the installer is not signed with a paid publisher certificate yet, so Windows does not know it. It does not mean a virus was found.</p>
+<p>Click <b>More info</b>. A <b>Run anyway</b> button appears. Click it. If you have checked the SHA256 above, you know the file is the one we published.</p>
+<p>The installer installs for your user only and does not need administrator rights. Pick a folder or keep the default, then finish.</p></li>
+<li><h3>Open cv-flow</h3><p>Start it from the Start menu. The first time, a short setup asks for an AI key and your résumé. <a href="ai-key.html">Get a free AI key</a> first if you do not have one.</p></li>
+</ol>
+<h2>Your files and removing cv-flow</h2>
+<p>Your data lives in <code>%LOCALAPPDATA%\cv-flow</code>. Uninstall from Settings, Apps. The uninstaller asks whether to delete that folder too. The default is to keep it, so a reinstall finds your profile again.</p>
+<h2>If something goes wrong</h2>
+<ul class="plain"><li>The window does not open: check the Start menu again, then try once more after a restart.</li>
+<li>It says cv-flow is already open for this folder: close the other window or find it in the taskbar.</li>
+<li>Anything else: <a href="https://github.com/satwikbasu/cv-flow/issues/new/choose">tell us on GitHub</a>. Do not paste your AI key.</li></ul></div></div>
+</main>
+<footer class="site-footer"><div class="wrap">
+<div><p style="margin:0 0 8px"><b style="color:var(--ink)">cv-flow</b></p><p style="margin:0">Find real jobs, tailor your résumé, apply yourself. Free and open source under the AGPL-3.0 licence.</p></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px 24px"><div class="foot-cols" style="display:contents"><div><p class="kicker">Install</p><ul><li><a href="install-windows.html">Windows</a></li><li><a href="install-linux.html">Linux</a></li><li><a href="server.html">Own server</a></li><li><a href="ai-key.html">Get an AI key</a></li></ul></div><div><p class="kicker">Learn</p><ul><li><a href="using-cv-flow.html">Using cv-flow</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li></ul></div><div><p class="kicker">Project</p><ul><li><a href="https://github.com/satwikbasu/cv-flow">Source on GitHub</a></li><li><a href="https://github.com/satwikbasu/cv-flow/releases">Releases</a></li><li><a href="https://github.com/satwikbasu/cv-flow/issues/new/choose">Report a problem</a></li><li><a href="https://github.com/satwikbasu/cv-flow/blob/main/docs/roadmap.md">Roadmap</a></li></ul></div></div></div>
+</div></footer>
+</body>
+</html>

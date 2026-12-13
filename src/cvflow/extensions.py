@@ -57,7 +57,11 @@ class Extension(Protocol):
 
     def pages(self, app: Any) -> list[Page]: ...
     def job_actions(self, app: Any, job: Any) -> list[ft.Control]: ...
-    def tick(self, app: Any) -> None: ...
+    def tick(self, state: Any) -> None: ...  # hourly, with the shared ui State
+    # ``cruxes`` maps job_id to the stored facts about that job.
+    def group(
+        self, jobs: list[Any], cruxes: dict[str, dict[str, Any]]
+    ) -> list[tuple[str, list[Any]]]: ...
 
 
 def _signature_bytes(sig: bytes) -> bytes:
@@ -77,11 +81,11 @@ def _safe_name(name: str) -> bool:
 
 
 def install_bundle(
-    zip_bytes: bytes, sig: bytes, home: Path, public_key: str = licence.PUBLIC_KEY
+    zip_bytes: bytes, sig: bytes, home: Path, public_key: str | None = None
 ) -> Path:
     """Verify, then unpack to ``<home>/pro/<version>/``. Nothing is written if the check fails."""
     try:
-        key = eddsa.import_public_key(base64.urlsafe_b64decode(public_key))
+        key = eddsa.import_public_key(base64.urlsafe_b64decode(public_key or licence.PUBLIC_KEY))
         eddsa.new(key, "rfc8032").verify(zip_bytes, _signature_bytes(sig))
     except (ValueError, TypeError) as exc:
         raise BundleError(

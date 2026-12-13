@@ -86,6 +86,7 @@ def test_only_early_career_people_lose_senior_titles() -> None:
         assert out["preferences.top_ctc_lpa"] == 6
         return list(out["preferences.exclude_title_keywords"])
 
-    assert "senior" in titles(1)
+    assert {"senior", "manager"} <= set(titles(1))
+    assert "senior" in titles(3) and "manager" not in titles(3)
     assert "senior" not in titles(6) and "director" in titles(6)
     assert titles(12) == []

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install on Linux | cv-flow</title>
+<meta name="description" content="Download the cv-flow AppImage, make it executable and run it. Includes what to do when FUSE is missing.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F7F6F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161A" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://satwikbasu.github.io/cv-flow/install-linux.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cv-flow">
+<meta property="og:title" content="Install on Linux | cv-flow">
+<meta property="og:description" content="Download the cv-flow AppImage, make it executable and run it. Includes what to do when FUSE is missing.">
+<meta property="og:url" content="https://satwikbasu.github.io/cv-flow/install-linux.html">
+<meta property="og:image" content="https://satwikbasu.github.io/cv-flow/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cv-flow: find real jobs in India and tailor your resume for each one">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/brand/icon-256.png">
+<link rel="preload" href="assets/fonts/Inter-400.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="site-header"><div class="wrap">
+<a class="brand" href="index.html"><img src="assets/brand/icon.svg" alt="" width="32" height="32">cv-flow</a>
+<nav class="site-nav" aria-label="Main"><ul><li><a href="pricing.html">Pricing</a></li><li><a href="install-windows.html" aria-current="page">Install</a></li><li><a href="using-cv-flow.html">Using cv-flow</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li></ul></nav>
+</div></header>
+<main id="main" tabindex="-1">
+<div class="page"><div class="wrap narrow"><h1>Install on Linux</h1><p class="intro">cv-flow comes as an AppImage: one file that runs on most 64-bit Linux desktops.</p><p class="facts"><span><b>You need:</b> a 64-bit Linux desktop</span><span><b>Time:</b> about 3 minutes</span></p><ol class="doc">
+<li><h3>Download</h3><p><a class="btn" href="https://github.com/satwikbasu/cv-flow/releases/latest/download/cv-flow-x86_64.AppImage"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 17h12"/></svg>Download for Linux</a></p><p>The file is called <code>cv-flow-x86_64.AppImage</code>.</p></li>
+<li><h3>Check the file (optional)</h3><p>Download <code>SHA256SUMS</code> from the <a href="https://github.com/satwikbasu/cv-flow/releases/latest">latest release</a> to the same folder and run:</p><pre><code>sha256sum -c --ignore-missing SHA256SUMS</code></pre><p>It should print <code>OK</code> next to the AppImage.</p></li>
+<li><h3>Make it runnable and start it</h3><pre><code>chmod +x cv-flow-x86_64.AppImage
+./cv-flow-x86_64.AppImage</code></pre><p>Or right-click the file, open Properties and allow it to run as a program, then double-click it.</p></li>
+<li><h3>Answer the setup</h3><p>The first start asks for an AI key and your résumé. <a href="ai-key.html">Get a free AI key</a> first if you need one.</p></li>
+</ol>
+<h2>If it will not start</h2>
+<p>Newer Ubuntu versions do not include FUSE 2, which AppImages use. Either install it (<code>sudo apt install libfuse2t64</code> on Ubuntu 24.04, <code>libfuse2</code> on older ones), or run the file without it:</p>
+<pre><code>APPIMAGE_EXTRACT_AND_RUN=1 ./cv-flow-x86_64.AppImage</code></pre>
+<h2>Your files and removing cv-flow</h2>
+<p>Your data lives in <code>~/.local/share/cv-flow</code>. To remove cv-flow, delete the AppImage. Delete that folder as well if you want your data gone.</p>
+<h2>No desktop?</h2>
+<p>If you have a server or a machine without a screen, run the <a href="server.html">web version</a> instead.</p></div></div>
+</main>
+<footer class="site-footer"><div class="wrap">
+<div><p style="margin:0 0 8px"><b style="color:var(--ink)">cv-flow</b></p><p style="margin:0">Find real jobs, tailor your résumé, apply yourself. Free and open source under the AGPL-3.0 licence.</p></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px 24px"><div class="foot-cols" style="display:contents"><div><p class="kicker">Install</p><ul><li><a href="install-windows.html">Windows</a></li><li><a href="install-linux.html">Linux</a></li><li><a href="server.html">Own server</a></li><li><a href="ai-key.html">Get an AI key</a></li></ul></div><div><p class="kicker">Learn</p><ul><li><a href="using-cv-flow.html">Using cv-flow</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li></ul></div><div><p class="kicker">Project</p><ul><li><a href="https://github.com/satwikbasu/cv-flow">Source on GitHub</a></li><li><a href="https://github.com/satwikbasu/cv-flow/releases">Releases</a></li><li><a href="https://github.com/satwikbasu/cv-flow/issues/new/choose">Report a problem</a></li><li><a href="https://github.com/satwikbasu/cv-flow/blob/main/docs/roadmap.md">Roadmap</a></li></ul></div></div></div>
+</div></footer>
+</body>
+</html>

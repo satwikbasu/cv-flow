@@ -25,7 +25,7 @@ from cvflow.llm import ChatClient
 from cvflow.onboarding.backends import GenerationBackend, auto_chain, manual_chain
 from cvflow.onboarding.parse import parse_resumes
 from cvflow.onboarding.prompt import build_prompt
-from cvflow.plan import FREE, Limits, Usage
+from cvflow.plan import FREE, UNLIMITED, Limits, Usage
 from cvflow.resume import ResumeTailor, parse_master
 from cvflow.runs import DiscoverOutcome, OnboardOutcome
 from cvflow.storage import ApplicationStore
@@ -157,6 +157,7 @@ def _make_pipeline(
         )
     except FileNotFoundError as exc:
         raise NotOnboardedError() from exc
+    classic = limits is UNLIMITED  # the Telegram bot and the command line keep their behaviour
     skills_yaml = Path(config.profile.knowledge_base_dir) / "candidate_skills.yaml"
     candidate_skills, skill_synonyms = load_skill_profile(skills_yaml)
     discovery = DiscoveryService(
@@ -172,7 +173,10 @@ def _make_pipeline(
         linkedin_fetch_description=config.discovery.linkedin_fetch_description,
         distiller=distiller,
         fingerprint=build_fingerprint(
-            prefs_text=knowledge.full_context(), prefer_roles=config.preferences.prefer_roles
+            prefs_text=knowledge.full_context()
+            + ("" if classic else
+               f"\nJobs they are looking for: {', '.join(config.discovery.search_terms)}"),
+            prefer_roles=config.preferences.prefer_roles,
         ),
         prefer_roles=config.preferences.prefer_roles,
         exclude_when=config.preferences.exclude_when,
@@ -187,6 +191,8 @@ def _make_pipeline(
         candidate_skills=candidate_skills,
         skill_synonyms=skill_synonyms,
         max_total=limits.jobs_per_run,
+        allow_internships=config.preferences.allow_internships,
+        strict_fit=not classic,
     )
     # master_tex_path points at the master.tex FILE; parse_master wants its dir root.
     master_root = Path(config.resume.master_tex_path).parent

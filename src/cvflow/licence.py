@@ -59,14 +59,14 @@ def _date(value: Any) -> date:
 
 
 def verify(
-    token: str, *, public_key: str = PUBLIC_KEY, today: Callable[[], date] = date.today
+    token: str, *, public_key: str | None = None, today: Callable[[], date] = date.today
 ) -> Licence:
     payload_b64, dot, sig_b64 = token.strip().partition(".")
     if not dot:
         raise LicenceError("This licence code is damaged. Copy it again in full.")
     payload, sig = _unb64(payload_b64), _unb64(sig_b64)
     try:
-        key = eddsa.import_public_key(_unb64(public_key))
+        key = eddsa.import_public_key(_unb64(public_key or PUBLIC_KEY))
         eddsa.new(key, "rfc8032").verify(payload, sig)
     except (ValueError, TypeError) as exc:
         raise LicenceError("This licence code is not valid.") from exc

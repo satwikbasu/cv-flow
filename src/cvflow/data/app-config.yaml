@@ -57,7 +57,7 @@ resume:
   latex_compiler: "tectonic"
   use_jd_analysis: false
   max_projects: 2
-  rephrase: false
+  rephrase: true
 
 storage:
   db_path: "data/cvflow.db"

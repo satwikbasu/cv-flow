@@ -7,7 +7,9 @@
 #   curl -fsSL <raw-url>/scripts/bootstrap.sh | bash
 #   curl -fsSL <raw-url>/scripts/bootstrap.sh | bash -s -- --ref v1.2.0 --no-services
 #
-# Any arguments are passed straight through to install.sh. Override the clone
+# Any arguments are passed straight through to install.sh, so --web (the web
+# app on this server) and --telegram (the bot) pick the mode without a question;
+# with neither, the installer asks. Override the clone
 # location with CVFLOW_DIR and the repo URL with CVFLOW_REPO.
 
 set -euo pipefail

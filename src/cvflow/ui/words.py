@@ -96,6 +96,8 @@ def whatsapp_url(title: str, company: str, link: str) -> str:
 def elapsed(seconds: float) -> str:
     """'45 seconds' or '2 min 5 s'."""
     s = int(seconds)
+    if s == 1:
+        return "1 second"
     return f"{s} seconds" if s < 60 else f"{s // 60} min {s % 60} s"
 
 
@@ -121,7 +123,24 @@ def flags_of(app: Any) -> list[FlagView]:
     return sorted(flags, key=lambda f: order.get(f.level, 3))
 
 
+_SOURCES = {
+    "remotive": "Remotive", "remoteok": "Remote OK", "himalayas": "Himalayas",
+    "linkedin": "LinkedIn", "indeed": "Indeed", "naukri": "Naukri",
+}
+
+
+def source_text(job_id: str) -> str:
+    """'from Himalayas' for a job board, 'from the company site' for a hiring system."""
+    from cvflow.discovery.feeds import COMPANY_SYSTEMS
+
+    site = job_id.partition(":")[0]
+    if site in COMPANY_SYSTEMS:
+        return "from the company site"
+    return f"from {_SOURCES[site]}" if site in _SOURCES else ""
+
+
 _REASONS = {
+    "likely scam": "Likely scams",
     "red flag": "Looks like a scam or an unfair offer",
     "too senior": "Too senior for you",
     "over-experience": "Asks for more experience than you have",
@@ -138,6 +157,30 @@ _REASONS = {
 }
 
 
+_DETAILS: list[tuple[str, str]] = [
+    (r"([\d.]+) LPA < (\d+)", r"\1 lakh, under your minimum of \2"),
+    (r"(\d+)y > ceiling \d+", r"asks for \1 years"),
+    (r"min_years_required greater_than (\d+)", r"asks for more than \1 years"),
+    (r"fit (\d+) < \d+", r"fit \1 out of 100"),
+    (r"missing (.+)", r"asks for \1"),
+    (r"seniority_signal .*", "a senior role"),
+    (r"country .*", "not in India or open to it"),
+    (r"excluded title keyword", "the title is above your level"),
+    (r"red_flags .*", "unpaid, commission only or a scam"),
+    (r"\w+: .*", "the AI service could not read it"),
+]
+
+
+def detail_text(bucket: str, detail: str) -> str:
+    """Why one job was left out, without the engine's shorthand."""
+    if "scam" in bucket:
+        return detail
+    for pattern, plain in _DETAILS:
+        if re.fullmatch(pattern, detail, re.S):
+            return re.sub(pattern, plain, detail, flags=re.S)
+    return detail
+
+
 def filter_groups(dropped: Iterable[Any]) -> list[tuple[str, bool, list[str]]]:
     """Dropped jobs grouped by reason: (reason in words, likely scam, 'Title at Company: why').
 
@@ -148,7 +191,7 @@ def filter_groups(dropped: Iterable[Any]) -> list[tuple[str, bool, list[str]]]:
         bucket, label_, detail = rec[0], rec[1], rec[2]
         if label_ == "(summary)":
             continue
-        line = f"{label_.replace(' @ ', ' at ')}: {detail}"
+        line = f"{label_.replace(' @ ', ' at ')}: {detail_text(str(bucket), detail)}"
         groups.setdefault(str(bucket), []).append(line)
     out = [
         (_REASONS.get(b, b.capitalize()), b == "red flag" or "scam" in b.lower(), lines)

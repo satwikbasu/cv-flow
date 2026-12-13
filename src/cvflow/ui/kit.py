@@ -35,7 +35,9 @@ def text(
 ) -> ft.Text:
     """Text in the app fonts. ``weight``: regular, medium, semi (bold when ``head``)."""
     family = (F.HEAD_BOLD if weight == "bold" else F.HEAD) if head else _WEIGHT_FONT[weight]
-    return ft.Text(value, size=size, color=color, font_family=family, **kw)
+    style = kw.pop("style", None) or ft.TextStyle()
+    style.letter_spacing = -0.02 * size if head and size >= F.SECTION else 0  # not Material's
+    return ft.Text(value, size=size, color=color, font_family=family, style=style, **kw)
 
 
 def heading(value: str, size: int = F.SECTION, **kw: Any) -> ft.Text:
@@ -87,7 +89,7 @@ def _button_style(
                        ft.ControlState.FOCUSED: ft.Colors.with_opacity(0.12, fg),
                        ft.ControlState.PRESSED: ft.Colors.with_opacity(0.12, fg)},
         padding=ft.Padding.symmetric(horizontal=S.LG, vertical=S.MD),
-        text_style=ft.TextStyle(font_family=F.BODY_SEMI, size=F.TEXT),
+        text_style=ft.TextStyle(font_family=F.BODY_SEMI, size=F.TEXT, letter_spacing=0),
     )
 
 
@@ -257,8 +259,10 @@ class Field:
             border_color=C.LINE_STRONG,
             focused_border_color=C.TEAL, focused_border_width=2, bgcolor=C.SURFACE, filled=True,
             focused_bgcolor=C.SURFACE,
-            text_style=ft.TextStyle(font_family=F.BODY, size=F.TEXT, color=C.INK),
-            hint_style=ft.TextStyle(font_family=F.BODY, size=F.TEXT, color=C.MUTED),
+            text_style=ft.TextStyle(font_family=F.BODY, size=F.TEXT, color=C.INK,
+                                    letter_spacing=0),
+            hint_style=ft.TextStyle(font_family=F.BODY, size=F.TEXT, color=C.MUTED,
+                                    letter_spacing=0),
             content_padding=ft.Padding.symmetric(horizontal=S.LG, vertical=S.MD),
             cursor_color=C.TEAL, tooltip=label_, expand=True if width is None else None,
         )

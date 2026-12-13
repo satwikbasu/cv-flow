@@ -475,3 +475,10 @@ def test_is_noop_spots_a_plan_that_changes_nothing() -> None:
         diff_narration="",
     )
     assert not t.is_noop(moved)
+
+
+def test_rewords_use_characters_resume_fonts_can_print() -> None:
+    tailor = ResumeTailor.__new__(ResumeTailor)
+    tailor._fact_corpus = ""  # type: ignore[attr-defined]
+    out = tailor._accept_rewrites(["Tested landing pages"], ["Ran landing‑page tests"])
+    assert out == {"Tested landing pages": "Ran landing-page tests"}

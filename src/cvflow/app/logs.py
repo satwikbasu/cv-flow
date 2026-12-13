@@ -19,13 +19,13 @@ _QUIET = ("httpx", "httpcore", "apscheduler", "telegram.ext")
 
 
 class _RedactingFormatter(logging.Formatter):
-    def __init__(self, fmt: str, secrets: list[str]) -> None:
+    def __init__(self, fmt: str, secrets: Iterable[str]) -> None:
         super().__init__(fmt)
-        self._secrets = secrets
+        self._secrets = secrets  # kept as given, so a key added later is hidden too
 
     def format(self, record: logging.LogRecord) -> str:
         text = super().format(record)
-        for secret in self._secrets:
+        for secret in filter(None, tuple(self._secrets)):
             text = text.replace(secret, "[redacted]")
         return text
 
@@ -40,7 +40,7 @@ def configure_logging(secrets: Iterable[str], file: Path | None = None) -> None:
         handler = logging.StreamHandler()
     handler.setFormatter(
         _RedactingFormatter(
-            "%(levelname)s %(name)s: %(message)s", [s for s in secrets if s]
+            "%(levelname)s %(name)s: %(message)s", secrets
         )
     )
     root = logging.getLogger()

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run cv-flow on your own server | cv-flow</title>
+<meta name="description" content="Install the cv-flow web app on your own Linux server with one command, open it through an SSH tunnel or Tailscale, and keep the port closed.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F7F6F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161A" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://satwikbasu.github.io/cv-flow/server.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cv-flow">
+<meta property="og:title" content="Run cv-flow on your own server | cv-flow">
+<meta property="og:description" content="Install the cv-flow web app on your own Linux server with one command, open it through an SSH tunnel or Tailscale, and keep the port closed.">
+<meta property="og:url" content="https://satwikbasu.github.io/cv-flow/server.html">
+<meta property="og:image" content="https://satwikbasu.github.io/cv-flow/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cv-flow: find real jobs in India and tailor your resume for each one">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/brand/icon-256.png">
+<link rel="preload" href="assets/fonts/Inter-400.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="site-header"><div class="wrap">
+<a class="brand" href="index.html"><img src="assets/brand/icon.svg" alt="" width="32" height="32">cv-flow</a>
+<nav class="site-nav" aria-label="Main"><ul><li><a href="pricing.html">Pricing</a></li><li><a href="install-windows.html" aria-current="page">Install</a></li><li><a href="using-cv-flow.html">Using cv-flow</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li></ul></nav>
+</div></header>
+<main id="main" tabindex="-1">
+<div class="page"><div class="wrap narrow"><h1>Run cv-flow on your own server</h1><p class="intro">Put cv-flow on a small Linux server and open it from any browser. It sits behind a password, and you reach it through a private tunnel.</p><div class="two" style="margin:8px 0 28px;align-items:center">
+<div><p style="margin:0">Good for: a cloud machine you already have, a home server, or when you want to start a search from your phone.</p></div>
+<div class="phone"><picture><img src="assets/shots/jobs-phone-light.png" alt="cv-flow open in a phone browser, showing the Jobs list" width="390" height="844" loading="lazy" decoding="async"></picture></div></div>
+<h2>Install</h2>
+<p>On an Ubuntu or Debian server, as a normal user (not root), run:</p>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/satwikbasu/cv-flow/main/scripts/bootstrap.sh | bash -s -- --web</code></pre>
+<p>It downloads cv-flow into <code>~/cv-flow</code>, installs what it needs (it uses <code>sudo</code> only for <code>apt</code>), and starts a service called <code>cvflow-web</code>. At the end it prints a <b>password, once</b>. Write it down. Change it later with:</p>
+<pre><code>~/cv-flow/.venv/bin/cvflow serve --set-password</code></pre>
+<p>Passwords need at least 8 characters. After five wrong tries the login waits a minute.</p>
+<h2>Open it from your computer</h2>
+<p>The app only listens on the server itself (<code>127.0.0.1</code>, port 8420). That is on purpose. Reach it through an SSH tunnel. On your own computer run:</p>
+<pre><code>ssh -L 8420:127.0.0.1:8420 you@your-server-address</code></pre>
+<p>Leave that window open and browse to <code>http://127.0.0.1:8420</code>. Sign in with the password.</p>
+<h2>Or use Tailscale</h2>
+<p>If the server and your devices are on a <a href="https://tailscale.com">Tailscale</a> network, you can share the local port with your own devices only:</p>
+<pre><code>tailscale serve --bg 8420</code></pre>
+<p>Then open the address Tailscale prints. Use <code>serve</code>, never <code>funnel</code>, which puts a page on the public internet. Check Tailscale's own help if the command differs on your version.</p>
+<div class="notice"><p><b>Do not expose the port.</b> Do not open 8420 in a firewall or cloud security group, and do not start cv-flow on <code>0.0.0.0</code>. The password is a second lock, not the only one. Anyone who gets in can read your résumé and use your AI key.</p></div>
+<h2>Everyday commands</h2>
+<pre><code>systemctl --user status cvflow-web      # is it running
+systemctl --user restart cvflow-web     # restart it
+journalctl --user -u cvflow-web -f      # watch the log</code></pre>
+<p>The installer turns on lingering so the service keeps running when you log out. Your data is in <code>~/.local/share/cv-flow</code>.</p>
+<h2>Good to know</h2>
+<ul class="plain"><li>Your AI key is stored on the server, in <code>config.yaml</code> inside the data folder. Keep that folder private.</li>
+<li>A search that is running survives a browser reload.</li>
+<li>If you turn the daily search on, it runs while the service is running, with nobody signed in.</li></ul></div></div>
+</main>
+<footer class="site-footer"><div class="wrap">
+<div><p style="margin:0 0 8px"><b style="color:var(--ink)">cv-flow</b></p><p style="margin:0">Find real jobs, tailor your résumé, apply yourself. Free and open source under the AGPL-3.0 licence.</p></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px 24px"><div class="foot-cols" style="display:contents"><div><p class="kicker">Install</p><ul><li><a href="install-windows.html">Windows</a></li><li><a href="install-linux.html">Linux</a></li><li><a href="server.html">Own server</a></li><li><a href="ai-key.html">Get an AI key</a></li></ul></div><div><p class="kicker">Learn</p><ul><li><a href="using-cv-flow.html">Using cv-flow</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="faq.html">FAQ</a></li><li><a href="privacy.html">Privacy</a></li></ul></div><div><p class="kicker">Project</p><ul><li><a href="https://github.com/satwikbasu/cv-flow">Source on GitHub</a></li><li><a href="https://github.com/satwikbasu/cv-flow/releases">Releases</a></li><li><a href="https://github.com/satwikbasu/cv-flow/issues/new/choose">Report a problem</a></li><li><a href="https://github.com/satwikbasu/cv-flow/blob/main/docs/roadmap.md">Roadmap</a></li></ul></div></div></div>
+</div></footer>
+</body>
+</html>

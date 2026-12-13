@@ -18,7 +18,7 @@ from cvflow.discovery import JobPosting
 
 logger = logging.getLogger("cvflow.discovery.distill")
 
-__all__ = ["Crux", "Salary", "Distiller", "distill_all", "DISTILL_VERSION"]
+__all__ = ["Crux", "Salary", "Distiller", "distill_all", "DISTILL_VERSION", "TECH_FAMILIES"]
 
 # Bump whenever the distill prompt or Crux schema changes, invalidates cached cruxes so the new
 # extraction takes effect without a manual cache wipe.
@@ -38,6 +38,13 @@ ROLE_FAMILIES: tuple[str, ...] = (
     "marketing", "content", "sales", "finance", "hr", "operations", "legal", "education",
     "healthcare", "other",
 )
+
+
+# Jobs where a named tool is a hard requirement. Elsewhere tools are picked up on the job.
+TECH_FAMILIES = frozenset({
+    "devops", "sre", "platform", "infra", "backend", "fullstack", "frontend", "mobile",
+    "network", "sysadmin", "data", "ml", "security", "qa",
+})
 
 
 class Crux(BaseModel):
@@ -110,7 +117,7 @@ class _Provider(Protocol):
 
 
 class Distiller:
-    def __init__(self, provider: _Provider, *, seed: int = 0, max_jd_chars: int = 12_000) -> None:
+    def __init__(self, provider: _Provider, *, seed: int = 0, max_jd_chars: int = 7_000) -> None:
         self._provider = provider
         self._seed = seed
         self._max_jd_chars = max_jd_chars

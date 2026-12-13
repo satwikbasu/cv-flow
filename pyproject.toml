@@ -43,6 +43,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 cvflow = ["data/*.yaml", "data/resume.template/*", "ui/assets/*", "ui/assets/fonts/*"]
+"cvflow.discovery" = ["companies.yaml"]
 
 [tool.ruff]
 line-length = 100
@@ -61,7 +62,7 @@ strict = true
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["jobspy", "apscheduler.*", "flet_web.*"]
+module = ["jobspy", "apscheduler.*", "flet.*", "flet_web.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

@@ -97,6 +97,7 @@ class State:
         self.prefs = Prefs(self.home / "app.json")
         self.auth = ServerAuth(self.home) if web else None
         self.ext: Any = None
+        self.secrets: list[str] = []  # every key used so far; the log hides them
         self.engine: Engine
         self.search = SearchRun()
         self.tailoring: set[str] = set()
@@ -110,6 +111,9 @@ class State:
     def reload(self) -> None:
         """Re-read config.yaml, re-load the add-on and rebuild the engine with its limits."""
         config = load_config(self.config_path)
+        for key in (config.llm.distillation.api_key, config.llm.tailoring.api_key):
+            if len(key) >= 8 and key not in self.secrets:
+                self.secrets.append(key)
         self.ext = extensions.load(self.home)
         limits = self.ext.limits if self.ext else FREE
         self.engine = self._build(config, self.config_path, limits=limits)

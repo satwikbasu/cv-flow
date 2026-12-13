@@ -7,7 +7,6 @@ The password is ``demo-password``.
 from __future__ import annotations
 
 import argparse
-import dataclasses
 import json
 import os
 import tempfile
@@ -20,7 +19,7 @@ from typing import Any
 from cvflow.discovery import DropRecord
 from cvflow.plan import FREE, Limits, Usage
 from cvflow.runs import DiscoverOutcome, OnboardOutcome
-from cvflow.storage import Application, ApplicationStore
+from cvflow.storage import ApplicationStore
 
 PASSWORD = "demo-password"  # noqa: S105
 GOOD_KEY = "demo-key-123"
@@ -95,25 +94,6 @@ def tiny_pdf(title: str) -> bytes:
     return out
 
 
-@dataclasses.dataclass(frozen=True)
-class DemoApplication(Application):
-    flags: str = ""
-    location: str = ""
-
-
-class DemoStore(ApplicationStore):
-    """The real store, plus the flags and places the demo wants to show."""
-
-    def _row_to_app(self, row: Any) -> Application:
-        base = super()._row_to_app(row)
-        extra = next((j for j in _JOBS if row["job_id"] == f"demo-{j[0]}"), None)
-        return DemoApplication(
-            **dataclasses.asdict(base),
-            flags=json.dumps(_FLAGS.get(extra[0], [])) if extra else "",
-            location=extra[8] if extra else "",
-        )
-
-
 class DemoOnboard:
     def __init__(self, root: Path, pause: float) -> None:
         self.root, self.pause = root, pause
@@ -145,7 +125,7 @@ class DemoEngine:
     def __init__(self, config: Any, limits: Limits, pause: float) -> None:
         self.config, self.limits, self.pause = config, limits, pause
         self.root = Path(config.storage.db_path).parent.parent
-        self.store = DemoStore(config.storage.db_path)
+        self.store = ApplicationStore(config.storage.db_path)
         self.usage = Usage(self.store, limits)
         self.onboard = DemoOnboard(self.root, pause)
         self.runs = 0
@@ -157,17 +137,18 @@ class DemoEngine:
     def seed(self, *, tailored: str | None = None) -> list[str]:
         now = datetime.now(UTC)
         ids = []
-        for key, company, role, lpa, fit, reason, concerns, days, _loc in _JOBS:
+        for key, company, role, lpa, fit, reason, concerns, days, place in _JOBS:
             jid = f"demo-{key}"
             ids.append(jid)
             if self.store.exists(jid):
                 continue
             posted = (now - timedelta(days=days)).date().isoformat()
             self.store.add(jid, company, role, f"https://jobs.example.org/{key}",
-                           date_posted=posted, date_posted_parsed=posted)
+                           date_posted=posted, date_posted_parsed=posted, location=place)
             self.store.set_discovery_meta(
                 jid, benchmark=fit, fit_score=fit, fit_reason=reason, concerns=concerns,
-                cohort="M" if lpa else "N", ctc_lpa=lpa)
+                cohort="M" if lpa else "N", ctc_lpa=lpa,
+                flags=json.dumps(_FLAGS.get(key, [])))
             self.store.set_jd_text(jid, _POST)
         self.store.set_digest_slots(ids)
         if tailored:

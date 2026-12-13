@@ -134,7 +134,7 @@ def run_tailor(
     )
     plan = tailor.plan(analysis, feedback=feedback)
     # Per-job filename so tailored resumes don't overwrite each other on disk.
-    stem = "tailored-" + re.sub(r"[^A-Za-z0-9._-]", "-", job_id)
+    stem = "tailored-" + re.sub(r"[^A-Za-z0-9._-]+", "-", job_id)[-80:]
     note = ""
     try:
         pdf = tailor.compile_tailored(plan, output_dir, stem=stem)

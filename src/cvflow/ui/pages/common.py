@@ -23,9 +23,10 @@ __all__ = [
 
 
 def job_meta(job: Any) -> str:
-    """'Company · Location · 2 days ago'."""
-    place = getattr(job, "location", "") or ""
-    bits = [job.company, place, words.age_text(job.date_posted, job.discovered_at, datetime.now())]
+    """'Company · Location · 2 days ago · from Himalayas'. Open boards ask to be named."""
+    bits = [job.company, job.location,
+            words.age_text(job.date_posted, job.discovered_at, datetime.now()),
+            words.source_text(job.job_id)]
     return " · ".join(b for b in bits if b)
 
 
