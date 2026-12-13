@@ -45,11 +45,16 @@ def uncovered_skills(
     must_have: list[str], have: frozenset[str], synonyms: dict[str, str]
 ) -> list[str]:
     """Normalized must-have skills the candidate lacks (after synonym resolution)."""
+    words = [set(h.split()) for h in have]
     missing: list[str] = []
     for raw in must_have:
         s = normalize(raw)
         canon = synonyms.get(s, s)
-        if s not in have and canon not in have:
+        if s in have or canon in have:
+            continue
+        # "ms excel" is covered by "excel", and "google ads" by "google ads manager".
+        asked = set(canon.split())
+        if not any(asked <= w or w <= asked for w in words if w):
             missing.append(s)
     return missing
 

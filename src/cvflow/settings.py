@@ -106,8 +106,7 @@ def provider_changes(preset: Preset, key: str) -> dict[str, Any]:
             for k, v in fields.items()}
 
 
-_SENIOR_TITLES = ["principal", "director", "vp", "head of"]
-_LEAD_TITLES = ["senior", "sr.", "lead", "manager"]
+_TOP_TITLES = ["principal", "director", "vp", "head of"]
 
 
 def preference_changes(
@@ -115,9 +114,13 @@ def preference_changes(
 ) -> dict[str, Any]:
     """``update_config`` edits for the answers given in setup.
 
-    Only people early in their career have senior titles filtered out.
+    Only people early in their career have senior titles filtered out. "Manager" is a normal title
+    from about three years on in many fields (marketing, product, accounts), so it stays then.
     """
     early = years < 5
+    titles = ["senior", "sr."] + _TOP_TITLES if early else _TOP_TITLES if years < 10 else []
+    if years < 3:
+        titles += ["lead", "manager"]
     rules: list[dict[str, Any]] = [
         {"field": "min_years_required", "greater_than": years + 2},
         {"field": "country", "equals": "other"},
@@ -130,9 +133,8 @@ def preference_changes(
         "preferences.yoe_buffer": 2,
         "preferences.min_ctc_lpa": min_lpa,
         "preferences.top_ctc_lpa": max(target_lpa, min_lpa + 1),
-        "preferences.exclude_title_keywords": (
-            _LEAD_TITLES + _SENIOR_TITLES if early else _SENIOR_TITLES if years < 10 else []
-        ),
+        "preferences.exclude_title_keywords": titles,
+        "preferences.allow_internships": years < 1,
         "preferences.exclude_when": rules,
         "discovery.locations": locations,
         "discovery.search_terms": search_terms,

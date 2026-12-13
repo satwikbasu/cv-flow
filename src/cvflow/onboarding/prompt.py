@@ -34,7 +34,8 @@ _RULES = r"""RULES
 4. candidate_skills.skills must mirror the skills stated in the resume. synonyms map common
    aliases (e.g. "k8s") to a canonical skill that IS in skills.
 5. discovery and preferences are config blocks. preferences.prefer_roles keys MUST come from
-   the role taxonomy. Base role weights (0-1) on the candidate's actual background. Do not
+   the role taxonomy. Base role weights (0-1) on the candidate's actual background: about 0.9
+   for their main field, and 0.4-0.8 for two to four nearby fields they could really do. Do not
    invent a target salary: leave min_ctc_lpa / top_ctc_lpa to USER FACTS, or use neutral
    defaults and say so in review_notes.
 """

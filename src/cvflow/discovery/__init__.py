@@ -133,6 +133,7 @@ def _num(value: Any) -> float | None:
     return None if f != f else f  # NaN check
 
 
+_INTERN_RE = re.compile(r"\bintern(?:ship)?s?\b")
 _YEARS_RE = re.compile(r"(\d+)")
 
 
@@ -234,7 +235,13 @@ from cvflow.discovery.benchmark import (  # noqa: E402
     effective_lpa,
     fit_scores,
 )
-from cvflow.discovery.distill import DISTILL_VERSION, Crux, Distiller, distill_all  # noqa: E402
+from cvflow.discovery.distill import (  # noqa: E402
+    DISTILL_VERSION,
+    TECH_FAMILIES,
+    Crux,
+    Distiller,
+    distill_all,
+)
 from cvflow.discovery.feeds import COMPANY_SYSTEMS, search_feeds  # noqa: E402
 from cvflow.discovery.naukri import search_naukri  # noqa: E402
 from cvflow.discovery.rules import crux_excluded  # noqa: E402
@@ -309,6 +316,8 @@ class DiscoveryService:
         candidate_skills: frozenset[str] = frozenset(),
         skill_synonyms: dict[str, str] | None = None,
         max_missing_skill_ratio: float = 0.5,
+        allow_internships: bool = False,
+        strict_fit: bool = False,  # drop low-fit jobs from the no-pay list too
         max_total: int | None = None,
     ) -> None:
         self._store = store
@@ -353,6 +362,8 @@ class DiscoveryService:
         self._candidate_skills = candidate_skills
         self._skill_synonyms = skill_synonyms or {}
         self._max_missing_skill_ratio = max_missing_skill_ratio
+        self._allow_internships = allow_internships
+        self._strict_fit = strict_fit
         self._max_total = max_total
         # Per-source health, recomputed each run (see _gather_rows / _source_notices).
         self._naukri_attempted = False
@@ -475,10 +486,11 @@ class DiscoveryService:
                 logger.info("prefilter drop (title) %s: %s", p.job_id, p.title)
                 _drop(drops, records, "other filter", p, "excluded title keyword")
                 continue
-            # Internships are a hard deal-breaker (full-time only). JobSpy's structured job_type is
-            # reliable when present; an absent job_type is never dropped.
-            if p.job_type and "intern" in p.job_type.lower():
-                logger.info("prefilter drop (internship) %s: %s", p.job_id, p.job_type)
+            # Internships are only for people just starting out.
+            if not self._allow_internships and (
+                (p.job_type and "intern" in p.job_type.lower()) or _INTERN_RE.search(title)
+            ):
+                logger.info("prefilter drop (internship) %s: %s", p.job_id, p.title)
                 _drop(drops, records, "other filter", p, "internship")
                 continue
             cap = p.max_amount if p.max_amount is not None else p.min_amount
@@ -529,7 +541,7 @@ class DiscoveryService:
             top_lpa=self._top_ctc_lpa,
             cruxes={c.job_id: c for c in cruxes},
         )
-        if cohort == "M" and self._min_fit_score > 0:
+        if (cohort == "M" or self._strict_fit) and self._min_fit_score > 0:
             # The paid list ranks by value, so pay alone could lift an unrelated role to the
             # top. Drop clear mismatches (and report them); a failed ranking call scores
             # everything 0 under RANKING_DEGRADED, which is not a low fit.
@@ -659,7 +671,7 @@ class DiscoveryService:
             # Deterministic must-have skill gate: drop jobs whose stated mandatory skills are
             # mostly ones the candidate lacks (a hard requirement, enforced in code, never
             # delegated to the fit LLM, which over-credits incidental overlap).
-            if self._candidate_skills:
+            if self._candidate_skills and c.role_family in TECH_FAMILIES:
                 drop, missing = coverage_drop(
                     c.must_have_skills, self._candidate_skills, self._skill_synonyms,
                     max_missing_ratio=self._max_missing_skill_ratio,

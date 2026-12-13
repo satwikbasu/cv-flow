@@ -163,6 +163,8 @@ _FIT_PREAMBLE = (
     "coincide.\n"
     "A shared tool or two (e.g. Excel, Python) does NOT lift an unrelated/low-weight "
     "role above 39, do not reward incidental overlap.\n"
+    "If the candidate lists jobs they are looking for, a job that clearly matches one of them "
+    "counts as weight 0.9 whatever its family.\n"
     "Modifier (after the band): -10 service/staffing company. Clamp 0-100.\n"
     "must_have_skills is given only as context for judging overlap. A deterministic code "
     "gate has ALREADY dropped jobs the candidate is unqualified for, so do NOT re-judge skill "
