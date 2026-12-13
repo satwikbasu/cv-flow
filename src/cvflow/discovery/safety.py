@@ -98,6 +98,8 @@ _STAFFING_WORDS = re.compile(
     r"human resources|hr services|teamlease|randstad|adecco|quess|kelly|manpowergroup)\b",
     _I,
 )
+_IT_FAMILIES = {"devops", "sre", "platform", "infra", "backend", "fullstack", "frontend", "mobile",
+                "network", "sysadmin", "data", "ml", "security", "qa"}
 _IT_SERVICES = re.compile(
     r"\b(?:tcs|tata consultancy services|infosys|wipro|hcl|hcltech|tech mahindra|cognizant|"
     r"capgemini|accenture|ltimindtree|mindtree|mphasis|hexaware|genpact|coforge|zensar|"
@@ -202,7 +204,9 @@ def check(
     ):
         flags.append(Flag("consultancy", "warn",
                           "This looks like a staffing or consultancy firm, not the employer."))
-    elif (crux and crux.company_type == "service") or known_service:
+    elif known_service or (
+        crux and crux.company_type == "service" and crux.role_family in _IT_FAMILIES
+    ):
         flags.append(Flag("consultancy", "info",
                           "An IT services company: you may be placed on a client's project."))
     return flags

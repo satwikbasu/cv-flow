@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
 
@@ -110,3 +111,9 @@ def test_consultancy(company: str, level: str) -> None:
     flags = check(_post("Build dashboards.", company=company), None, today=TODAY,
                   seen_before=None)
     assert [f.level for f in flags if f.kind == "consultancy"] == [level]
+
+
+def test_an_agency_outside_tech_is_not_called_an_it_company() -> None:
+    crux = SimpleNamespace(company_type="service", role_family="marketing", stated_salary=None)
+    flags = check(_post("Run ad campaigns."), crux, today=TODAY, seen_before=None)  # type: ignore[arg-type]
+    assert "consultancy" not in {f.kind for f in flags}
