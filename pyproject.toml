@@ -42,6 +42,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 cvflow = ["data/*.yaml", "data/resume.template/*"]
+"cvflow.discovery" = ["companies.yaml"]
 
 [tool.ruff]
 line-length = 100

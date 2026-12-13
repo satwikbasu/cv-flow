@@ -877,3 +877,62 @@ def test_distill_cap_shares_slots_across_searches():
     ids = _all_ids(svc.discover())
     assert ids == {"linkedin:devops0", "linkedin:backend0", "linkedin:devops1",
                    "linkedin:backend1"}
+
+
+# --- cross-board duplicates, feeds and safety wiring ---
+
+
+def test_cross_board_duplicate_prefers_company_system() -> None:
+    rows = [_row("1", site="linkedin", company="Acme Pvt. Ltd.", title="Data Analyst",
+                 location="Bangalore, KA"),
+            _row("g1", site="greenhouse", company="ACME", title="data analyst",
+                 location="Bengaluru, India"),
+            _row("2", site="indeed", company="", title="Data Analyst"),
+            _row("3", site="indeed", company="", title="Data Analyst", job_url="https://x/3")]
+    postings = normalize_rows(rows)
+    assert [p.job_id for p in postings] == ["greenhouse:g1", "indeed:2", "indeed:3"]
+
+
+def test_feeds_run_once_without_throttle_and_scams_are_dropped() -> None:
+    store = ApplicationStore(":memory:")
+    calls: list[dict] = []
+    sleeps: list[float] = []
+
+    def feeds(**kw):
+        calls.append(kw)
+        return [_row("1", site="himalayas", description="Pay a registration fee of Rs 999 to join."),
+                _row("2", site="lever", description="Build things.")]
+
+    svc = _two_stage_service(
+        store, lambda **k: [], feeds_search_fn=feeds, sites=["feeds"],
+        search_terms=["a", "b"], locations=["India", "Remote"], sleep=sleeps.append)
+    result = svc.discover()
+    assert len(calls) == 1 and calls[0]["search_terms"] == ["a", "b"] and sleeps == []
+    assert _all_ids(result) == {"lever:2"}
+    scam = [r for r in result["_drop_records"] if r.bucket == "likely scam"]
+    assert len(scam) == 1 and "fee" in scam[0].detail
+    app = store.get("lever:2")
+    assert app is not None and app.flags is not None and "no_salary" in app.flags
+
+
+def test_feeds_failure_gives_notice() -> None:
+    def broken(**kw):
+        raise RuntimeError("down")
+
+    svc = _two_stage_service(ApplicationStore(":memory:"), lambda **k: [],
+                             feeds_search_fn=broken, sites=["feeds"])
+    assert any("career pages" in n for n in svc.discover()["_notices"])
+
+
+def test_repost_is_flagged_after_two_weeks() -> None:
+    store = ApplicationStore(":memory:")
+    day = [date(2026, 12, 1)]
+    batch: list[dict] = []
+    svc = _two_stage_service(store, lambda **k: batch, today=lambda: day[0])
+    batch[:] = [_row("1", company="Acme", title="Data Analyst")]
+    svc.discover()
+    day[0] = date(2026, 12, 20)
+    batch[:] = [_row("9", company="Acme", title="Data Analyst")]
+    svc.discover()
+    app = store.get("linkedin:9")
+    assert app is not None and app.flags is not None and "reposted" in app.flags

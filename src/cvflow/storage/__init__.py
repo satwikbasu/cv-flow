@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from cvflow.analysis import JDAnalysis
@@ -61,6 +61,7 @@ class Application:
     concerns: str | None = None          # JSON-encoded list[str]
     cohort: str | None = None            # "M" | "N"
     ctc_lpa: float | None = None
+    flags: str | None = None             # JSON list of {kind, level, text}
 
 
 _SCHEMA = """
@@ -113,6 +114,11 @@ CREATE TABLE IF NOT EXISTS usage_log (
     n    INTEGER NOT NULL,
     PRIMARY KEY (kind, day)
 );
+CREATE TABLE IF NOT EXISTS sightings (
+    key        TEXT PRIMARY KEY,
+    first_seen TEXT NOT NULL,
+    job_id     TEXT NOT NULL
+);
 """
 
 # Columns added to ``applications`` after the first release; added idempotently on open so a DB
@@ -128,6 +134,7 @@ _ADDED_COLUMNS = {
     "concerns": "TEXT",
     "cohort": "TEXT",
     "ctc_lpa": "REAL",
+    "flags": "TEXT",
 }
 
 
@@ -190,6 +197,7 @@ class ApplicationStore:
             concerns=row["concerns"],
             cohort=row["cohort"],
             ctc_lpa=row["ctc_lpa"],
+            flags=row["flags"],
         )
 
     def add(
@@ -286,17 +294,32 @@ class ApplicationStore:
     def set_discovery_meta(
         self, job_id: str, *, benchmark: int | None, fit_score: int | None,
         fit_reason: str | None, concerns: list[str] | None, cohort: str | None,
-        ctc_lpa: float | None,
+        ctc_lpa: float | None, flags: str | None = None,
     ) -> None:
         """Persist discovery ranking signals (never touches status)."""
         self._require(job_id)
         self._conn.execute(
             "UPDATE applications SET benchmark = ?, fit_score = ?, fit_reason = ?, "
-            "concerns = ?, cohort = ?, ctc_lpa = ? WHERE job_id = ?",
+            "concerns = ?, cohort = ?, ctc_lpa = ?, flags = ? WHERE job_id = ?",
             (benchmark, fit_score, fit_reason, json.dumps(concerns or []),
-             cohort, ctc_lpa, job_id),
+             cohort, ctc_lpa, flags, job_id),
         )
         self._conn.commit()
+
+    def note_sighting(self, key: str, job_id: str, today: date) -> date | None:
+        """Remember a company+title+city key. Returns the date it was first seen under a
+        different job id (a repost), else ``None``."""
+        row = self._conn.execute(
+            "SELECT first_seen, job_id FROM sightings WHERE key = ?", (key,)
+        ).fetchone()
+        if row is None:
+            self._conn.execute(
+                "INSERT INTO sightings (key, first_seen, job_id) VALUES (?, ?, ?)",
+                (key, today.isoformat(), job_id),
+            )
+            self._conn.commit()
+            return None
+        return date.fromisoformat(row["first_seen"]) if row["job_id"] != job_id else None
 
     def set_jd_text(self, job_id: str, description: str) -> None:
         """Store the raw scraped JD text for later tailoring (upsert)."""

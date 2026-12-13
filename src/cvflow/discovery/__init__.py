@@ -11,11 +11,12 @@ that was not a candidate is dropped.
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import re
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date
 from typing import Any, NamedTuple
 
@@ -64,7 +65,7 @@ _EXCLUDE_BUCKET = {
 DROP_BUCKET_ORDER = [
     "too senior", "over-experience", "abroad", "wrong stack", "low pay", "low fit",
     "night shift", "maintenance", "red flag", "other filter", "already seen", "capped",
-    "distill failed",
+    "distill failed", "likely scam",
 ]
 
 
@@ -159,10 +160,32 @@ def _interleave(batches: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
     return out
 
 
+_COMPANY_SUFFIX = {"pvt", "private", "ltd", "limited", "inc", "incorporated", "llc", "llp",
+                   "corp", "corporation", "co", "gmbh", "plc", "india"}
+_CITY_ALIASES = {"bangalore": "bengaluru", "gurgaon": "gurugram", "bombay": "mumbai",
+                 "calcutta": "kolkata", "madras": "chennai"}
+
+
+def _plain(text: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", text.lower()).split())
+
+
+def job_key(company: str, title: str, location: str) -> str:
+    """Same job on two boards gives the same key. Empty when the company is unknown, so jobs
+    without a company are never merged."""
+    name = " ".join(w for w in _plain(company).split() if w not in _COMPANY_SUFFIX)
+    if not name:
+        return ""
+    city = _plain(location.split(",")[0])
+    return f"{name}|{_plain(title)}|{_CITY_ALIASES.get(city, city)}"
+
+
 def normalize_rows(rows: list[dict[str, Any]]) -> list[JobPosting]:
-    """Convert raw search rows to deduplicated :class:`JobPosting` objects."""
+    """Convert raw search rows to deduplicated :class:`JobPosting` objects. The same job on two
+    boards is kept once, preferring a company's own system over a job board."""
     out: list[JobPosting] = []
     seen: set[str] = set()
+    by_key: dict[str, int] = {}
     for row in rows:
         url = str(row.get("job_url") or row.get("url") or "")
         site = str(row.get("site") or "")
@@ -172,7 +195,7 @@ def normalize_rows(rows: list[dict[str, Any]]) -> list[JobPosting]:
         if job_id in seen:
             continue  # within-batch dedup, first wins
         seen.add(job_id)
-        out.append(
+        posting = (
             JobPosting(
                 job_id=job_id,
                 title=_clean(row.get("title")),
@@ -189,6 +212,15 @@ def normalize_rows(rows: list[dict[str, Any]]) -> list[JobPosting]:
                 job_type=_clean(row.get("job_type")) or None,
             )
         )
+        key = job_key(posting.company, posting.title, posting.location)
+        if key and key in by_key:
+            i = by_key[key]
+            if posting.site in COMPANY_SYSTEMS and out[i].site not in COMPANY_SYSTEMS:
+                out[i] = posting
+            continue
+        if key:
+            by_key[key] = len(out)
+        out.append(posting)
     return out
 
 
@@ -202,9 +234,11 @@ from cvflow.discovery.benchmark import (  # noqa: E402
     effective_lpa,
     fit_scores,
 )
-from cvflow.discovery.distill import Crux, Distiller, distill_all  # noqa: E402
+from cvflow.discovery.distill import DISTILL_VERSION, Crux, Distiller, distill_all  # noqa: E402
+from cvflow.discovery.feeds import COMPANY_SYSTEMS, search_feeds  # noqa: E402
 from cvflow.discovery.naukri import search_naukri  # noqa: E402
 from cvflow.discovery.rules import crux_excluded  # noqa: E402
+from cvflow.discovery.safety import Flag, check  # noqa: E402
 from cvflow.discovery.skills import coverage_drop  # noqa: E402
 
 
@@ -244,6 +278,7 @@ class DiscoveryService:
         store: Any,
         search_fn: SearchFn = _jobspy_search,
         naukri_search_fn: SearchFn = search_naukri,
+        feeds_search_fn: SearchFn = search_feeds,
         *,
         search_terms: list[str],
         locations: list[str],
@@ -290,8 +325,11 @@ class DiscoveryService:
         # so the digest can say "Naukri was unreachable today". Split it out and fetch it dedicated.
         self._naukri_search_fn = naukri_search_fn
         self._naukri_enabled = "naukri" in sites
-        # "feeds" is the company-feed adapter, not a JobSpy board.
         self._jobspy_sites = [s for s in sites if s not in ("naukri", "feeds")]
+        self._feeds_search_fn = feeds_search_fn
+        self._feeds_enabled = "feeds" in sites
+        self._feeds_failed: list[str] = []
+        self._feeds_down = False
         self._results_wanted_per_site = results_wanted_per_site
         self._hours_old = hours_old
         self._throttle_seconds = throttle_seconds
@@ -327,6 +365,21 @@ class DiscoveryService:
         # One batch per (search, board). The batches are interleaved at the end so a small
         # distill cap is shared across every search instead of going to the first term only.
         batches: list[list[dict[str, Any]]] = []
+        if self._feeds_enabled:
+            # Company boards are read once per run with every term and location, not per search.
+            try:
+                batches.append(
+                    self._feeds_search_fn(
+                        search_terms=self._search_terms,
+                        locations=self._locations,
+                        results_wanted=self._results_wanted_per_site,
+                        hours_old=self._hours_old,
+                        on_error=lambda source, _exc: self._feeds_failed.append(source),
+                    )
+                )
+            except Exception as exc:  # noqa: BLE001 (feeds, even all down, never abort the run)
+                self._feeds_down = True
+                logger.warning("job feeds failed: %s", exc)
         for term in self._search_terms:
             for location in self._locations:
                 if self._jobspy_sites:
@@ -374,7 +427,8 @@ class DiscoveryService:
                             "naukri search failed for term=%r location=%r: %s",
                             term, location, exc,
                         )
-                self._sleep(self._throttle_seconds)
+                if self._jobspy_sites or self._naukri_enabled:
+                    self._sleep(self._throttle_seconds)
         return _interleave(batches)
 
     def _note_llm_error(self, exc: Exception) -> None:
@@ -390,6 +444,13 @@ class DiscoveryService:
         notices: list[str] = []
         if self._naukri_enabled and self._naukri_attempted and not self._naukri_reached:
             notices.append(NAUKRI_UNREACHABLE_NOTICE)
+        if self._feeds_down:
+            notices.append("The company career pages and remote boards could not be reached today")
+        else:
+            # A single company page that moved is routine; a remote board being down is not.
+            down = [f for f in self._feeds_failed if ":" not in f]
+            if down:
+                notices.append(f"These remote boards did not answer today: {', '.join(down)}")
         if self._llm_key_rejected:
             notices.append(LLM_KEY_NOTICE)
         if self._llm_limited:
@@ -502,6 +563,8 @@ class DiscoveryService:
         self._jobspy_rows_by_site = {}
         self._llm_limited = False
         self._llm_key_rejected = False
+        self._feeds_failed = []
+        self._feeds_down = False
         today = self._today()
         drops: dict[str, int] = {}
         records: list[DropRecord] = []
@@ -534,9 +597,15 @@ class DiscoveryService:
         # date_posted strings are inconsistent across sources, ISO vs '2 Days Ago', so sorting
         # them is meaningless). Gather order takes one job from each search in turn, so every
         # search term gets a share of the cap.
-        capped = candidates[: self._max_distill_per_cohort]
-        if len(candidates) > self._max_distill_per_cohort:
-            overflow = len(candidates) - self._max_distill_per_cohort
+        # Jobs read on an earlier run cost nothing, so they do not use up the cap: a second
+        # search on the same day reads further down the list instead of repeating itself.
+        known = [p for p in candidates
+                 if self._store.get_crux(p.job_id, version=DISTILL_VERSION) is not None]
+        known_ids = {p.job_id for p in known}
+        fresh = [p for p in candidates if p.job_id not in known_ids]
+        capped = known[: self._max_rank_candidates] + fresh[: self._max_distill_per_cohort]
+        if len(fresh) > self._max_distill_per_cohort:
+            overflow = len(fresh) - self._max_distill_per_cohort
             _bump(drops, "capped", overflow)
             records.append(
                 DropRecord("capped", "(summary)",
@@ -544,10 +613,10 @@ class DiscoveryService:
             )
             logger.info(
                 "distill cap: %d of %d candidates (raise max_distill_per_cohort for more)",
-                self._max_distill_per_cohort, len(candidates),
+                self._max_distill_per_cohort, len(fresh),
             )
             progress(f"✂️ Distill cap: {self._max_distill_per_cohort} of "
-                     f"{len(candidates)} candidates ({overflow} deferred)")
+                     f"{len(fresh)} candidates ({overflow} deferred)")
         by_id = {p.job_id: p for p in capped}
         distiller = Distiller(self._distiller_provider, seed=self._distill_seed)
         t = time.monotonic()
@@ -564,8 +633,18 @@ class DiscoveryService:
         progress(f"🧪 Distilled {len(cruxes)}/{len(capped)} JDs in {distill_secs:.0f}s")
         m_cruxes: list[Crux] = []
         n_cruxes: list[Crux] = []
+        job_flags: dict[str, list[Flag]] = {}
         for c in cruxes:
             p = by_id[c.job_id]
+            key = job_key(p.company, p.title, p.location)
+            seen_before = self._store.note_sighting(key, p.job_id, today) if key else None
+            flags = check(p, c, today=today, seen_before=seen_before)
+            danger = [f for f in flags if f.level == "danger"]
+            if danger:
+                _drop(drops, records, "likely scam", p, " ".join(f.text for f in danger))
+                logger.info("scam drop %s: %s", c.job_id, [f.kind for f in danger])
+                continue
+            job_flags[c.job_id] = flags
             if "commission_only" not in c.red_flags and _COMMISSION_ONLY_RE.search(
                 f"{p.title}\n{p.description}"
             ):
@@ -629,6 +708,7 @@ class DiscoveryService:
                     p.job_id, benchmark=bj.benchmark, fit_score=bj.fit_score,
                     fit_reason=bj.fit_reason, concerns=bj.concerns, cohort=bj.cohort,
                     ctc_lpa=bj.ctc_lpa,
+                    flags=json.dumps([asdict(f) for f in job_flags.get(p.job_id, [])]),
                 )
                 if p.description and self._store.get_jd_text(p.job_id) is None:
                     self._store.set_jd_text(p.job_id, p.description)
