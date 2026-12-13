@@ -132,4 +132,5 @@ def test_one_place_on_the_map_can_be_several_towns():
 def test_setup_notes_leave_out_form_field_names():
     assert words.review_items([
         "Form fields needing your input (left blank, not guessed):", "- address_city",
-        "Review notes:", "- phone", "- Missing date_of_birth", "- Add a phone number."]) == ["Add a phone number."]
+        "Review notes:", "- phone", "- Missing date_of_birth",
+        "- Add a phone number."]) == ["Add a phone number."]
