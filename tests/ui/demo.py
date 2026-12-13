@@ -28,11 +28,9 @@ PERSONA = {"name": "Asha Menon", "role": "Data analyst", "years": 2, "city": "Be
 
 _FLAGS = {
     "lantern": [{"kind": "no_salary", "level": "info",
-                 "text": "The post does not say what it pays."}],
+                 "text": "No salary is stated."}],
     "cobalt": [{"kind": "reposted", "level": "warn",
-                "text": "This post has been listed for more than a month."}],
-    "quick": [{"kind": "scam_fee", "level": "danger",
-               "text": "Asks you to pay a fee before you start. Real employers do not."}],
+                "text": "The same job was first seen on 2 November."}],
 }
 
 # (id, company, role, lpa, fit, reason, concerns, days ago, location)
@@ -51,11 +49,6 @@ _JOBS = [
     ("fernhill", "Fernhill Logistics", "Operations analyst", 9, 66,
      "Spreadsheet modelling and reporting fit, but the work is more operations than data.",
      ["ROLE_ADJACENT"], 4, "Kolkata"),
-    ("tidewater", "Tidewater Foods", "Reporting analyst", None, 61,
-     "A reporting role with Excel and SQL. The post is short on detail.",
-     ["PAY_UNKNOWN", "YOE_UNKNOWN"], 5, "Remote"),
-    ("quick", "Quick Hire Services", "Data entry and analysis", None, 38,
-     "Light analysis work.", ["PAY_UNKNOWN"], 1, "Remote"),
 ]
 
 _POST = (
@@ -68,6 +61,15 @@ _POST = (
     "Comfortable with SQL and a dashboard tool.\nClear written communication.\n\n"
     "How to apply\nUse the link on this page. We reply to every application."
 )
+
+
+NOTES = ("Moved your SQL dashboard project to the top. 🔝\n"
+         "Reworded 3 bullets to use the post's words.\nKept every number as it was.")
+
+
+def job_id(key: str) -> str:
+    """Like the real ids: the site, then the post. One job is from an open board."""
+    return f"{'himalayas' if key == 'brightpath' else 'greenhouse'}:{key}"
 
 
 def tiny_pdf(title: str) -> bytes:
@@ -138,7 +140,7 @@ class DemoEngine:
         now = datetime.now(UTC)
         ids = []
         for key, company, role, lpa, fit, reason, concerns, days, place in _JOBS:
-            jid = f"demo-{key}"
+            jid = job_id(key)
             ids.append(jid)
             if self.store.exists(jid):
                 continue
@@ -152,30 +154,31 @@ class DemoEngine:
             self.store.set_jd_text(jid, _POST)
         self.store.set_digest_slots(ids)
         if tailored:
-            self.tailor(f"demo-{tailored}", count=False)
+            self.tailor(job_id(tailored), count=False)
         return ids
 
     def discover(self, progress: Callable[[str], None] | None = None,
                  on_message: Callable[[str], None] | None = None) -> DiscoverOutcome:
         say = progress or (lambda _m: None)
         self.usage.check("run")
-        say("📡 Scraped 312 raw postings in 5s")
+        say("📡 Scraped 46 raw postings in 5s")
         time.sleep(self.pause)
-        say("🧹 41 candidates after prefilter + dedup (from 120 unique postings)")
+        say("🧹 23 candidates after prefilter + dedup (from 41 unique postings)")
         time.sleep(self.pause)
-        say("🧪 Distilled 38/41 JDs in 30s")
+        say("🧪 Distilled 20/20 JDs in 30s")
         time.sleep(self.pause)
         say("📊 Cohorts: 💰4 stated-pay · 📋3 no-pay")
         time.sleep(self.pause)
         ids = self.seed()
         self.usage.record("run")
         dropped = [
-            DropRecord("red flag", "Typing work from home @ Easy Cash Co",
-                       "asks for a registration fee"),
+            DropRecord("likely scam", "Typing work from home @ Easy Cash Co",
+                       "It asks you to pay a fee or deposit. Real employers do not."),
             DropRecord("low pay", "Clerk @ Greenfield Stores", "3.0 LPA < 6"),
             DropRecord("low pay", "Data intern @ Oakridge Mills", "2.4 LPA < 6"),
             DropRecord("wrong stack", "Spark engineer @ Redwood Data", "missing spark, scala"),
-            DropRecord("too senior", "Lead analyst @ Summit Bank", "seniority lead"),
+            DropRecord("too senior", "Lead analyst @ Summit Bank",
+                       "seniority_signal contains_any ['lead']"),
         ]
         return DiscoverOutcome("", ids, 0, [], dropped)
 
@@ -185,7 +188,8 @@ class DemoEngine:
             time.sleep(self.pause)
         app = self.store.get(job_id)
         assert app is not None
-        pdf = self.root / "data" / "resumes" / f"tailored-{job_id}.pdf"
+        name = f"tailored-{job_id.replace(':', '-')}.pdf"
+        pdf = self.root / "data" / "resumes" / name
         pdf.parent.mkdir(parents=True, exist_ok=True)
         pdf.write_bytes(tiny_pdf(f"{PERSONA['name']} for {app.company}"))
         self.store.set_tailored(job_id, str(pdf))
@@ -193,8 +197,7 @@ class DemoEngine:
             self.usage.record("tailor")
         return {
             "job_id": job_id, "company": app.company, "role": app.role, "pdf_path": str(pdf),
-            "diff": "Moved your SQL dashboard project to the top. 🔝\n"
-                    "Reworded 3 bullets to use the post's words.\nKept every number as it was.",
+            "diff": NOTES,
             "unchanged": "",
         }
 
@@ -236,16 +239,19 @@ def run(port: int, home: str | None, ready: bool, pause: float) -> None:
             search_terms=["Data analyst", "Business analyst"]))
         state.reload()
         state.prefs.set(daily=False)
+        state.save_diff(job_id("brightpath"), NOTES)
         now = datetime.now().replace(hour=14, minute=5, second=0, microsecond=0)
         (state.home / "last_run.json").write_text(json.dumps({
-            "at": now.isoformat(timespec="seconds"), "checked": 312, "filtered": 5,
+            "at": now.isoformat(timespec="seconds"), "checked": 46, "filtered": 5,
             "notices": [], "error": None,
             "dropped": [list(d) for d in (
-                ("red flag", "Typing work from home @ Easy Cash Co", "asks for a registration fee"),
+                ("likely scam", "Typing work from home @ Easy Cash Co",
+                 "It asks you to pay a fee or deposit. Real employers do not."),
                 ("low pay", "Clerk @ Greenfield Stores", "3.0 LPA < 6"),
                 ("low pay", "Data intern @ Oakridge Mills", "2.4 LPA < 6"),
                 ("wrong stack", "Spark engineer @ Redwood Data", "missing spark, scala"),
-                ("too senior", "Lead analyst @ Summit Bank", "seniority lead"))],
+                ("too senior", "Lead analyst @ Summit Bank",
+                 "seniority_signal contains_any ['lead']"))],
         }), encoding="utf-8")
     print(f"demo ready at http://127.0.0.1:{port}  password: {PASSWORD}  home: {state.home}",
           flush=True)

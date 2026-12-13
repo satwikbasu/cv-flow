@@ -76,7 +76,7 @@ def test_one_search_for_everyone_and_the_result_is_kept(state):
     assert state.search.running and state.start_search() is False  # a second tab joins in
     _wait(state)
     last = state.last_run()
-    assert last and last.checked == 312 and last.filtered == 5 and not last.error
+    assert last and last.checked == 46 and last.filtered == 5 and not last.error
     assert "Ranking" not in last.at and len(changes) >= 3
     assert state.engine.usage.left("run") == FREE.runs_per_day - 1
 

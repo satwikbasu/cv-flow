@@ -217,7 +217,7 @@ def test_a_search_shows_plain_progress_and_then_jobs(screen):
     body = screen.pg.locator("flt-semantics-host").inner_text()
     screen.wait_for("Junior data analyst", timeout=60000)
     screen.see("1 of 2 searches left today")
-    screen.see("312 posts checked")
+    screen.see("46 posts checked")
     assert not re.search("[\U0001f300-\U0001faff]", body)
     screen.see("Pay not stated")
     screen.see("Filtered out")
