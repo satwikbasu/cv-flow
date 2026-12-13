@@ -93,6 +93,11 @@ def _button_style(
     )
 
 
+def safe_url(url: str | None) -> str | None:
+    """The address if it is http or https, else None. Job data is never trusted further."""
+    return url if url and url.lower().startswith(("http://", "https://")) else None
+
+
 def primary_button(
     label_: str, on_click: Callable[..., Any] | None = None, *, icon_: Any = None,
     disabled: bool = False, expand: bool = False, tooltip: str | None = None,
@@ -113,7 +118,7 @@ def secondary_button(
 ) -> ft.OutlinedButton:
     """An outlined action."""
     return ft.OutlinedButton(
-        content=label_, icon=icon_, on_click=on_click, disabled=disabled, url=url,
+        content=label_, icon=icon_, on_click=on_click, disabled=disabled, url=safe_url(url),
         height=MIN_TARGET, expand=expand or None,
         style=_button_style(None, C.INK, side=ft.BorderSide(1, C.LINE_STRONG)),
     )
@@ -129,7 +134,7 @@ def quiet_button(
     if compact:
         style.padding = ft.Padding.symmetric(horizontal=S.XS, vertical=S.MD)
     return ft.TextButton(
-        content=label_, icon=icon_, on_click=on_click, url=url, height=MIN_TARGET,
+        content=label_, icon=icon_, on_click=on_click, url=safe_url(url), height=MIN_TARGET,
         disabled=disabled, style=style,
     )
 

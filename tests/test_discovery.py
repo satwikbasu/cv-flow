@@ -936,3 +936,11 @@ def test_repost_is_flagged_after_two_weeks() -> None:
     svc.discover()
     app = store.get("linkedin:9")
     assert app is not None and app.flags is not None and "reposted" in app.flags
+
+
+def test_rows_with_a_non_http_link_are_dropped() -> None:
+    from cvflow.discovery import normalize_rows
+
+    rows = [{"site": "x", "title": "a", "job_url": "javascript:alert(1)"},
+            {"site": "x", "title": "b", "job_url": "https://example.com/j/1"}]
+    assert [p.url for p in normalize_rows(rows)] == ["https://example.com/j/1"]

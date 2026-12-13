@@ -93,3 +93,14 @@ def test_broken_bundle_is_reported_not_raised(
         assert extensions.load_error
     finally:
         sys.modules.pop("cvflow_pro", None)
+
+
+def test_expired_licence_sets_the_reason(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _licence(tmp_path, monkeypatch)
+
+    def expired(_t: str) -> None:
+        raise licence.LicenceError("This licence ended on 01 Jan 2026.")
+
+    monkeypatch.setattr(licence, "verify", expired)
+    assert extensions.load(tmp_path) is None
+    assert extensions.load_error == "This licence ended on 01 Jan 2026."

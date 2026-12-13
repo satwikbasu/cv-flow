@@ -91,8 +91,8 @@ def _active(app: App) -> list[ft.Control]:
         try:
             lic = licence.verify(token)
             until = lic.expires.strftime("%d %b %Y") if lic.expires else until
-        except licence.LicenceError:
-            pass
+        except licence.LicenceError as exc:
+            until = str(exc)
     return [kit.card(ft.Column([
         ft.Row([kit.icon(ft.Icons.CHECK_CIRCLE, 22, C.TEAL),
                 kit.heading("Pro is on", F.CARD_TITLE)], spacing=S.SM),

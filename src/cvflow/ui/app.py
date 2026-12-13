@@ -130,7 +130,9 @@ class App:
             self.toast(f"Saved to {path}")
 
     def launch(self, url: str) -> None:
-        """Open a web address in the browser."""
+        """Open a web address in the browser (http or https; file: only for the app's folder)."""
+        if kit.safe_url(url) is None and url != self.home.as_uri():
+            return
         self.page.run_task(ft.UrlLauncher().launch_url, url)
 
     def copy(self, value: str) -> None:

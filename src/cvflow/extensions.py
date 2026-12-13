@@ -134,7 +134,8 @@ def load(home: Path) -> Extension | None:
         return None
     try:
         licence.verify(token)
-    except licence.LicenceError:
+    except licence.LicenceError as exc:
+        load_error = str(exc)
         return None
     pro = Path(home) / "pro"
     found = pro.iterdir() if pro.is_dir() else []

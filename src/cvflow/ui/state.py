@@ -17,7 +17,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from cvflow import extensions, settings
+from cvflow import extensions, licence, settings
 from cvflow.config import load_config
 from cvflow.engine import Busy, Engine, NotOnboardedError, build_engine
 from cvflow.plan import FREE, LimitReached
@@ -115,6 +115,7 @@ class State:
             if len(key) >= 8 and key not in self.secrets:
                 self.secrets.append(key)
         self.ext = extensions.load(self.home)
+        self._licence_ok = self._saved_licence_ok()
         limits = self.ext.limits if self.ext else FREE
         self.engine = self._build(config, self.config_path, limits=limits)
         self.changed()
@@ -229,10 +230,25 @@ class State:
                 if words.due(self._now(), hhmm, last):
                     self.prefs.set(last_auto=self._now().date().isoformat())
                     self.start_search(auto=True)
-            if self.ext is not None and last_tick_age >= 3600:
-                self.ext.tick(self)
+            if last_tick_age >= 3600:
+                self._recheck_licence()
+                if self.ext is not None:
+                    self.ext.tick(self)
         except Exception:  # noqa: BLE001 (the ticker must never die)
             log.exception("background tick failed")
+
+    def _saved_licence_ok(self) -> bool:
+        token = licence.load_saved(self.home)
+        try:
+            return bool(token and licence.verify(token))
+        except licence.LicenceError:
+            return False
+
+    def _recheck_licence(self) -> None:
+        """Reload when the saved licence stopped (or started) being valid. Never mid-work."""
+        busy = self.search.running or self.tailoring
+        if self._saved_licence_ok() != self._licence_ok and not busy:
+            self.reload()
 
     # settings edits
 

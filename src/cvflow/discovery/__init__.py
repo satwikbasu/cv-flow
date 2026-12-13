@@ -190,6 +190,8 @@ def normalize_rows(rows: list[dict[str, Any]]) -> list[JobPosting]:
     for row in rows:
         url = str(row.get("job_url") or row.get("url") or "")
         site = str(row.get("site") or "")
+        if not url.lower().startswith(("http://", "https://")):
+            url = ""  # a link other than http/https is never kept
         if not url and not row.get("id"):
             continue  # unusable row (no stable handle)
         job_id = _stable_job_id(site, str(row.get("id") or ""), url)
