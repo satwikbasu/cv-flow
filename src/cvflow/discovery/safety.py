@@ -2,18 +2,21 @@
 
 Plain pattern checks on the posting text plus the facts the distiller extracted. A ``danger``
 flag means "almost certainly a scam" and the job is dropped; ``warn`` and ``info`` flags are
-shown next to the job. Each pattern is written to skip the honest forms of the same words, such
+shown next to the job. Dropping a real job is worse than showing a
+doubtful one, so one weak sign only warns, and jobs read from a company's own hiring system skip
+the scam checks. Each pattern is written to skip the honest forms of the same words, such
 as "we never ask for fees" or "WhatsApp Business API experience".
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import TYPE_CHECKING, Literal
 
 from cvflow.dates import parse_posting_date
+from cvflow.discovery.feeds import COMPANY_SYSTEMS
 
 if TYPE_CHECKING:
     from cvflow.discovery import JobPosting
@@ -34,13 +37,18 @@ class Flag:
 
 _I = re.I
 _FEE = re.compile(
-    r"\b(?:registration|training|security|joining|processing|refundable|application|"
-    r"verification|id[- ]?card|uniform|kit|laptop|onboarding|interview|documentation)\s+"
-    r"(?:fee|fees|charges?|deposit|amount|money)\b"
+    r"\b(?:registration|training|security|joining|refundable|id[- ]?card|uniform|kit|laptop|"
+    r"documentation)\s+(?:fees?|charges?|deposit|amount|money)\b"
     r"|\b(?:pay|deposit|transfer|send)\s+(?:a\s+)?(?:small\s+)?(?:rs\.?|inr|₹)\s*\d[\d,]*"
     r"(?:\s+(?:as|for|towards)\b|\s+to\s+(?:confirm|secure|book|join|get|reserve|process))"
     r"|\b(?:rs\.?|inr|₹)\s*\d[\d,]*\s*(?:as|for|towards)\s+(?:the\s+)?"
     r"(?:registration|security|training|laptop|kit|joining)",
+    _I,
+)
+# Fees also turn up in honest finance and property jobs; these words mean the reader pays.
+_PAYER = re.compile(
+    r"\b(?:pay|paid|payable|refundable|needed|required|mandatory|compulsory|applicable|"
+    r"to\s+(?:confirm|join)|before\s+(?:the\s+)?(?:interview|joining))\b",
     _I,
 )
 # A negation shortly before a fee phrase means the post is promising there is none.
@@ -66,18 +74,18 @@ _EMAIL = re.compile(
     r"[\w.+-]+@((?:gmail|yahoo|ymail|hotmail|outlook|live|rediffmail|aol)\.[a-z.]+)", _I
 )
 _TASK = re.compile(
-    r"\blike\s*(?:and|&|\+|,)?\s*subscribe\b"
-    r"|\b(?:like|follow|subscribe)\b[^.\n]{0,30}\b(?:youtube|instagram)\b"
+    r"\blik(?:e|ing)\s*(?:and|&|\+|,)?\s*subscrib(?:e|ing)\b"
+    r"|\b(?:paid|earn|money)\b[^.\n]{0,30}\b(?:liking|following|subscribing)\b"
     r"|\bearn\s+(?:up\s+to\s+)?(?:rs\.?|inr|₹)?\s*\d[\d,]*\s*(?:/|per|a)?\s*(?:day|daily)\b"
-    r"|\bearn\s+daily\b|\bdaily\s+(?:payout|payment|income)\b"
+    r"|\bearn\s+daily\b|\bdaily\s+(?:payout|income)\b"
     r"|\bpart[- ]?time\s+(?:online\s+)?tasks?\b|\btask[- ]based\s+(?:job|work|income)\b",
     _I,
 )
 _BOND = re.compile(
-    r"\b(?:service|training|employment|job)\s+(?:bond|agreement)\b"
+    r"\b(?:service|training|employment|job)\s+bond\b|\btraining\s+agreement\b"
     r"|\bbond\s+(?:period|of)\b"
     r"|\b(?:sign|execute|bound\s+by)\s+an?\s+(?:\d+[- ]?(?:year|month|yr)s?\s+)?"
-    r"(?:bond|agreement)\b",
+    r"bond\b",
     _I,
 )
 _BOND_TERMS = re.compile(
@@ -98,6 +106,24 @@ _IT_SERVICES = re.compile(
 )
 
 
+def _sentence(text: str, start: int, end: int) -> str:
+    left = max(text.rfind(c, 0, start) for c in ".!?\n") + 1
+    stops = [i for i in (text.find(c, end) for c in ".!?\n") if i != -1]
+    return text[left: min(stops, default=len(text))]
+
+
+def _fee_level(text: str) -> Literal["danger", "warn"] | None:
+    found: Literal["danger", "warn"] | None = None
+    for m in _FEE.finditer(text):
+        sentence = _sentence(text, m.start(), m.end())
+        if _NEGATION.search(sentence[: sentence.find(m.group(0))]):
+            continue
+        if _PAYER.search(sentence):
+            return "danger"
+        found = "warn"
+    return found
+
+
 def _unnegated(pattern: re.Pattern[str], text: str) -> bool:
     for m in pattern.finditer(text):
         before = text[max(0, m.start() - 80): m.start()]
@@ -116,25 +142,38 @@ def _bond_flag(text: str) -> bool:
     return False
 
 
+def _scam_flags(text: str) -> list[Flag]:
+    flags: list[Flag] = []
+    fee = _fee_level(text)
+    if fee == "danger":
+        flags.append(Flag("scam_fee", "danger",
+                          "It asks you to pay a fee or deposit. Real employers do not."))
+    elif fee == "warn":
+        flags.append(Flag("scam_fee", "warn",
+                          "It mentions a fee or deposit. Never pay to get a job."))
+    if _unnegated(_CHAT, text):
+        flags.append(Flag("scam_chat", "warn",
+                          "It sends you to WhatsApp or Telegram for the interview or contact."))
+    free = _EMAIL.search(text)
+    if free:
+        flags.append(Flag("scam_email", "warn",
+                          f"The contact uses a free mail address (@{free.group(1).lower()})."))
+    if _unnegated(_TASK, text):
+        flags.append(Flag("scam_task", "danger",
+                          "It reads like a task or 'earn daily' offer, not a real job."))
+    if len(flags) >= 3 or {"scam_fee", "scam_chat"} <= {f.kind for f in flags}:
+        flags = [replace(f, level="danger") for f in flags]
+    return flags
+
+
 def check(
     posting: JobPosting, crux: Crux | None, *, today: date, seen_before: date | None
 ) -> list[Flag]:
     text = f"{posting.title}\n{posting.description}"
     flags: list[Flag] = []
 
-    if _unnegated(_FEE, text):
-        flags.append(Flag("scam_fee", "danger",
-                          "It asks you to pay a fee or deposit. Real employers do not."))
-    if _unnegated(_CHAT, text):
-        flags.append(Flag("scam_chat", "danger",
-                          "It sends you to WhatsApp or Telegram for the interview or contact."))
-    if _TASK.search(text):
-        flags.append(Flag("scam_task", "danger",
-                          "It reads like a task or 'earn daily' offer, not a real job."))
-    free = _EMAIL.search(text)
-    if free:
-        flags.append(Flag("scam_email", "warn",
-                          f"The contact uses a free mail address (@{free.group(1).lower()})."))
+    if posting.site not in COMPANY_SYSTEMS:
+        flags += _scam_flags(text)
 
     posted = parse_posting_date(posting.date_posted, today)
     if posted and (today - posted).days > STALE_DAYS:

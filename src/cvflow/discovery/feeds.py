@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache, partial
 from importlib import resources
+from itertools import zip_longest
 from typing import Any
 from urllib.parse import quote, urlparse
 
@@ -118,7 +119,7 @@ def _location_ok(places: list[str], remote: bool, wanted: list[str]) -> str | No
     """The location text to show if the job is wanted, else ``None``."""
     for place in places:
         low = place.lower()
-        if _INDIA_RE.search(place) or any(w in low for w in wanted):
+        if _INDIA_RE.search(place) or any(re.search(rf"\b{re.escape(w)}\b", low) for w in wanted):
             return place
     # Remote: bare "Remote" is open to everyone; "Remote - Germany" is not.
     for place in places or [""]:
@@ -404,7 +405,9 @@ def search_feeds(
 
     # Newest first per term, a few per company so one big board cannot fill the list.
     chosen: dict[tuple[str, str], dict[str, Any]] = {}
+    per_term: list[list[dict[str, Any]]] = []
     for matcher in matchers:
+        per_term.append([])
         per_company: dict[str, int] = {}
         hits = sorted((j for j in found if matcher(j["title"])), key=lambda j: j["date"],
                       reverse=True)
@@ -419,6 +422,7 @@ def search_feeds(
                 continue
             per_company[j["company"]] = per_company.get(j["company"], 0) + 1
             chosen[key] = j
+            per_term[-1].append(j)
             taken += 1
     return [
         {"id": j["id"], "site": j["site"], "title": j["title"],
@@ -426,7 +430,8 @@ def search_feeds(
          "job_url": j["url"], "date_posted": j["date"], "min_amount": j.get("min_amount"),
          "max_amount": j.get("max_amount"), "currency": j.get("currency"),
          "job_type": j.get("job_type")}
-        for j in chosen.values()
+        # One from each term in turn, so a small reading cap downstream covers every term.
+        for row in zip_longest(*per_term) for j in row if j is not None
     ]
 
 

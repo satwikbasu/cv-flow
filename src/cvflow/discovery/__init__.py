@@ -234,7 +234,7 @@ from cvflow.discovery.benchmark import (  # noqa: E402
     effective_lpa,
     fit_scores,
 )
-from cvflow.discovery.distill import Crux, Distiller, distill_all  # noqa: E402
+from cvflow.discovery.distill import DISTILL_VERSION, Crux, Distiller, distill_all  # noqa: E402
 from cvflow.discovery.feeds import COMPANY_SYSTEMS, search_feeds  # noqa: E402
 from cvflow.discovery.naukri import search_naukri  # noqa: E402
 from cvflow.discovery.rules import crux_excluded  # noqa: E402
@@ -595,9 +595,15 @@ class DiscoveryService:
         # date_posted strings are inconsistent across sources, ISO vs '2 Days Ago', so sorting
         # them is meaningless). Gather order takes one job from each search in turn, so every
         # search term gets a share of the cap.
-        capped = candidates[: self._max_distill_per_cohort]
-        if len(candidates) > self._max_distill_per_cohort:
-            overflow = len(candidates) - self._max_distill_per_cohort
+        # Jobs read on an earlier run cost nothing, so they do not use up the cap: a second
+        # search on the same day reads further down the list instead of repeating itself.
+        known = [p for p in candidates
+                 if self._store.get_crux(p.job_id, version=DISTILL_VERSION) is not None]
+        known_ids = {p.job_id for p in known}
+        fresh = [p for p in candidates if p.job_id not in known_ids]
+        capped = known[: self._max_rank_candidates] + fresh[: self._max_distill_per_cohort]
+        if len(fresh) > self._max_distill_per_cohort:
+            overflow = len(fresh) - self._max_distill_per_cohort
             _bump(drops, "capped", overflow)
             records.append(
                 DropRecord("capped", "(summary)",
@@ -605,10 +611,10 @@ class DiscoveryService:
             )
             logger.info(
                 "distill cap: %d of %d candidates (raise max_distill_per_cohort for more)",
-                self._max_distill_per_cohort, len(candidates),
+                self._max_distill_per_cohort, len(fresh),
             )
             progress(f"✂️ Distill cap: {self._max_distill_per_cohort} of "
-                     f"{len(candidates)} candidates ({overflow} deferred)")
+                     f"{len(fresh)} candidates ({overflow} deferred)")
         by_id = {p.job_id: p for p in capped}
         distiller = Distiller(self._distiller_provider, seed=self._distill_seed)
         t = time.monotonic()

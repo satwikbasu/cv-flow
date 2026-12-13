@@ -1,5 +1,6 @@
 """Safety flags: table-driven, with the honest wordings that must stay quiet."""
 
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -52,6 +53,34 @@ def test_positive(text: str, kind: str) -> None:
 ])
 def test_negative(text: str, kind: str) -> None:
     assert kind not in _kinds(_post(text))
+
+
+@pytest.mark.parametrize("text", [
+    "Run campaigns on platforms like Instagram and YouTube, and follow trends on Instagram.",
+    "Grow our channel: plan videos that make people subscribe on YouTube.",
+    "Reconcile daily payments and loan processing fees for our lending partners.",
+    "Handle tenant security deposits and rent collection for 40 flats.",
+    "Contact HR on WhatsApp: +91 98765 43210",
+    "Send your CV to jobs.hr1234@gmail.com",
+    "Sign the employment agreement. 2 years of experience needed.",
+])
+def test_real_jobs_are_never_dropped(text: str) -> None:
+    levels = {f.level for f in check(_post(text), None, today=TODAY, seen_before=None)}
+    assert "danger" not in levels
+
+
+@pytest.mark.parametrize("text", [
+    "Pay a refundable security deposit of Rs 5000 to confirm your seat.",
+    "Interviews on WhatsApp. Training charges will be told on call.",
+    "Get paid for liking and subscribing to channels.",
+])
+def test_clear_scams_are_dropped(text: str) -> None:
+    assert "danger" in {f.level for f in check(_post(text), None, today=TODAY, seen_before=None)}
+
+
+def test_company_sites_skip_the_scam_checks() -> None:
+    post = replace(_post("A refundable security deposit is required."), site="greenhouse")
+    assert _kinds(post) == set()
 
 
 def test_clean_post_has_no_flags() -> None:
