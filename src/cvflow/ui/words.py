@@ -80,13 +80,13 @@ _SOURCES = {
 
 
 def source_text(job_id: str) -> str:
-    """'from Himalayas' for a job board, 'from the company site' for a hiring system."""
+    """'via Himalayas' for a job board, 'company site' for a hiring system."""
     from cvflow.discovery.feeds import COMPANY_SYSTEMS
 
     site = job_id.partition(":")[0]
     if site in COMPANY_SYSTEMS:
-        return "from the company site"
-    return f"from {_SOURCES[site]}" if site in _SOURCES else ""
+        return "company site"
+    return f"via {_SOURCES[site]}" if site in _SOURCES else ""
 
 
 _REASONS = {

@@ -15,3 +15,4 @@ profile/
 .pytest_cache/
 dist/
 build/
+node_modules/

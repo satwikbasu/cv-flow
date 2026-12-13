@@ -1,0 +1,9 @@
+{
+  "name": "cv-flow",
+  "short_name": "cv-flow",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#E9EEF1",
+  "theme_color": "#E9EEF1",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
