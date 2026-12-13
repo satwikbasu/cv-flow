@@ -236,9 +236,9 @@ def test_at_least_one_site_stays_on(app, state):
 
 
 def test_a_key_is_kept_only_when_it_works(app, state):
-    bad = app.post("/api/settings/ai", json={"id": "groq", "key": "wrong-key-123"})
+    bad = app.post("/api/settings/ai", json={"id": "groq", "key": "not-a-key"})
     assert bad.status_code == 400 and "not accepted" in bad.json()["error"]
-    assert "wrong-key-123" not in (state.home / "config.yaml").read_text(encoding="utf-8")
+    assert "not-a-key" not in (state.home / "config.yaml").read_text(encoding="utf-8")
     assert app.post("/api/settings/ai", json={"id": "groq", "key": ""}).status_code == 400
     assert app.post("/api/settings/ai", json={"id": "groq", "key": GOOD_KEY}).json()["ok"]
     assert app.get("/api/settings").json()["ai"]["connected"]
