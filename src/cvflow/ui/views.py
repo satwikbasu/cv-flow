@@ -25,6 +25,8 @@ __all__ = ["SITES", "allowance", "boot", "can_check", "job", "jobs", "master_pdf
 
 log = logging.getLogger("cvflow.ui")
 
+WAITING = "Your AI service's free limit is refilling. This goes on by itself in a few minutes."
+
 _COMPANY_SITES = (
     "boards.greenhouse.io", "job-boards.greenhouse.io", "jobs.lever.co", "jobs.ashbyhq.com",
     "jobs.smartrecruiters.com", "apply.workable.com", ".recruitee.com",
@@ -92,7 +94,8 @@ def search(state: State) -> dict[str, Any]:
     return {
         "running": True, "stage": run.stage, "seconds": int(time.monotonic() - run.started),
         "checked": run.checked, "total": run.total, "read": min(run.read, run.total),
-        "passed": run.passed, "trays": dict(run.trays), "feed": list(run.feed),
+        "passed": run.passed, "waiting": state.ai_waiting, "trays": dict(run.trays),
+        "feed": list(run.feed),
     }
 
 
@@ -106,7 +109,7 @@ def _codes(raw: str | None) -> list[str]:
 def _note(state: State, app: Any, flags: list[words.FlagView], codes: list[str]) -> dict[str, str]:
     """The one line a job card has room for: what matters most."""
     if app.job_id in state.tailoring:
-        return {"tone": "busy", "text": "Tailoring your résumé"}
+        return {"tone": "busy", "text": WAITING if state.ai_waiting else "Tailoring your résumé"}
     if error := state.tailor_errors.get(app.job_id):
         return {"tone": "bad", "text": error}
     if app.status is Status.TAILORED:
@@ -121,7 +124,8 @@ def _note(state: State, app: Any, flags: list[words.FlagView], codes: list[str])
 def _card(state: State, app: Any) -> dict[str, Any]:
     flags, codes = words.flags_of(app), _codes(app.concerns)
     return {
-        "id": app.job_id, "title": app.role, "company": app.company, "place": app.location,
+        "id": app.job_id, "title": app.role, "company": app.company,
+        "place": ", ".join(p for p in (x.strip() for x in app.location.split(",")) if p),
         "age": words.age_text(app.date_posted, app.discovered_at, datetime.now()),
         "source": words.source_text(app.job_id), "url": app.jd_url, "fit": app.fit_score,
         "reason": words.clean(app.fit_reason or ""), "pay": app.ctc_lpa,

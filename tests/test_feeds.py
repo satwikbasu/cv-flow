@@ -108,3 +108,12 @@ def test_still_open():
     ash = _fake({"job-board/acme": {"jobs": [{"id": "abc"}]}})
     assert still_open("https://jobs.ashbyhq.com/acme/abc", ash) is True
     assert still_open("https://jobs.ashbyhq.com/acme/zzz", ash) is False
+
+
+def test_developer_and_engineer_are_the_same_word_after_another_word():
+    from cvflow.discovery.feeds import _term_matcher
+
+    match = _term_matcher("Backend developer")
+    assert match("Senior Backend Engineer, Payments") and match("Backend Programmer")
+    assert not match("Frontend Engineer") and not match("Backend Analyst")
+    assert not _term_matcher("engineer")("Web Developer")  # alone, the word is meant as written

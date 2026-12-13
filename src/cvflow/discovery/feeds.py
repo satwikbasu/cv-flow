@@ -139,9 +139,16 @@ def _wanted_places(locations: list[str]) -> list[str]:
 # ----------------------------------------------------------------------------- term matching
 
 
+_MAKERS = ("developer", "engineer", "programmer")
+
+
 def _term_matcher(term: str) -> Callable[[str], bool]:
     tokens = re.findall(r"[a-z0-9+#]+", term.lower())
-    regs = [re.compile(rf"(?<![a-z0-9]){re.escape(t)}(?:s|es|ing)?(?![a-z0-9])") for t in tokens]
+    if len(tokens) > 1:  # "backend developer" and "backend engineer" are the same job
+        tokens = ["|".join(_MAKERS) if t in _MAKERS else re.escape(t) for t in tokens]
+    else:
+        tokens = [re.escape(t) for t in tokens]
+    regs = [re.compile(rf"(?<![a-z0-9])(?:{t})(?:s|es|ing)?(?![a-z0-9])") for t in tokens]
     return lambda title: bool(regs) and all(r.search(title.lower()) for r in regs)
 
 

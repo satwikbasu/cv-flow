@@ -309,3 +309,16 @@ def test_a_bad_request_does_not_open_the_breaker():
     with pytest.raises(LLMHTTPError):
         client.generate("x")
     assert client.generate("x") == "ok"
+
+
+def test_a_long_wait_is_announced_and_then_over():
+    from cvflow.llm import ChatClient
+
+    heard, slept = [], []
+    c = ChatClient(base_url="https://x.example", api_key="k", model="m",
+                   max_requests_per_minute=30, sleep=slept.append)
+    c.on_wait = heard.append
+    c._pause(1)
+    assert heard == []
+    c._pause(20)
+    assert heard == [True, False] and slept == [1, 20]

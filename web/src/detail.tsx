@@ -175,6 +175,7 @@ export function DetailScreen({ id }: { id: string }) {
                 </div>
               </div>
               {job.note.tone === 'bad' && <div className="note bad" role="alert">{job.note.text}</div>}
+              {job.tailoring && <p className="small t-busy" role="status">{job.note.text}</p>}
               <div className="row wrap actions">
                 <TailorButton job={job} />
                 <Out href={job.url}>Open post<Icon name="out" /></Out>

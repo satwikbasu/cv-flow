@@ -192,12 +192,24 @@ class ChatClient:
         self._post = post_fn
         self._now = now
         self._sleep = sleep
+        self.on_wait: Callable[[bool], None] = lambda _waiting: None  # lets a screen say so
         self._max_retries = max_retries
         self._extra_body = dict(extra_body or {})
         self._window_start = now()
         self._count = 0
         self._open_until = 0.0
         self._open_error: LLMHTTPError | None = None
+
+
+    def _pause(self, seconds: float) -> None:
+        if seconds < 3:  # too short to be worth a message
+            self._sleep(seconds)
+            return
+        self.on_wait(True)
+        try:
+            self._sleep(seconds)
+        finally:
+            self.on_wait(False)
 
     def _check_breaker(self) -> None:
         if self._open_error is not None and self._now() < self._open_until:
@@ -226,7 +238,7 @@ class ChatClient:
             self._window_start = t
             self._count = 0
         if self._count >= self._max_rpm:
-            self._sleep(max(0.0, 60.0 - (t - self._window_start)))
+            self._pause(max(0.0, 60.0 - (t - self._window_start)))
             # Advance deterministically (a frozen clock never rolls the window by itself).
             self._window_start = max(self._now(), self._window_start + 60.0)
             self._count = 0
@@ -280,7 +292,7 @@ class ChatClient:
                 if pause is not None and pause <= _MAX_RETRY_WAIT and waited < _MAX_PACING:
                     waited += pause + 1
                     attempt -= 1
-                    self._sleep(pause + 1)  # the header rounds down
+                    self._pause(pause + 1)  # the header rounds down
                     continue
                 # A long one is the daily allowance: no retry in this run can help.
                 spent = pause is not None and pause > _MAX_RETRY_WAIT
@@ -290,7 +302,7 @@ class ChatClient:
                 # Prefer the host's own Retry-After (Groq sends one on every 429); a per-minute
                 # token budget outlasts a short fixed backoff.
                 wait = exc.retry_after if exc.retry_after is not None else 2 ** (attempt - 1)
-                self._sleep(min(float(wait), _MAX_RETRY_WAIT))
+                self._pause(min(float(wait), _MAX_RETRY_WAIT))
         try:
             data = json.loads(raw)
             return str(data["choices"][0]["message"]["content"])

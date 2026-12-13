@@ -198,7 +198,8 @@ def shown_places(places: list[str]) -> list[str]:
 
 
 _REVIEW_SKIP = (
-    "Onboarding complete", "Profile written to", "Next steps", "Review notes",
+    "Onboarding complete", "Profile written to", "Form fields needing",
+    "Essay answers still", "Next steps", "Review notes",
     "Resume compiled successfully", "Projects wired",
 )
 
@@ -209,6 +210,8 @@ def review_items(report: Iterable[str]) -> list[str]:
     for chunk in report:
         for raw in chunk.splitlines():
             line = clean(raw).removeprefix("- ").strip()
+            if re.fullmatch(r"[a-z]+(_[a-z0-9]+)+", line):
+                continue  # the name of an application-form field; the app does not fill forms
             if line and not line.startswith(_REVIEW_SKIP):
                 items.append(line)
     return items

@@ -28,5 +28,6 @@ test('the next daily search is today only while its time is ahead', () => {
 
 test('skills keep their usual spelling', () => {
   expect(skillText('sql')).toBe('SQL')
+  expect(['sqs', 'go', 'fastapi'].map(skillText)).toEqual(['SQS', 'Go', 'FastAPI'])
   expect(skillText('stakeholder reporting')).toBe('Stakeholder reporting')
 })

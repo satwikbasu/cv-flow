@@ -246,6 +246,7 @@ class Engine:
     onboard: OnboardRunner
     notify: Callable[[str], None] = _quiet
     _pipeline: _Pipeline | None = field(default=None, repr=False)
+    clients: tuple[Any, ...] = ()  # the AI clients, so a screen can hear when one has to wait
     _discover_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     _tailor_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
@@ -334,5 +335,5 @@ def build_engine(
         pipeline = None
     return Engine(
         config, store, limits, Usage(store, limits), pipeline is not None, onboard,
-        notify or _quiet, pipeline,
+        notify or _quiet, pipeline, (distiller, tailoring_client),
     )

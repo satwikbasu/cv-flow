@@ -20,6 +20,8 @@ _SYMBOLS = {
 }
 _DROP = {"vspace", "hspace", "vskip", "color", "pagecolor", "setlength", "label", "ref",
          "fontsize", "input", "begin", "end", "faIcon"}
+_ENV_ARGS = {"tabular": 1, "array": 1, "tabular*": 2, "tabularx": 2, "minipage": 1,
+             "multicols": 1}
 _ESCAPED = {"\\": "\n", ",": " ", " ": " ", ";": " ", "!": "", "-": "", "/": "", ":": " "}
 _ARGS = {"section": 1, "resumeSubheading": 4, "resumeSubSubheading": 2,
          "resumeProjectHeading": 2, "resumeItem": 1, "resumeSubItem": 1}
@@ -71,11 +73,12 @@ def _text(s: str) -> str:
                 j += 1
             name, i = s[i:j], j
             if name in _DROP:
-                _, i = _group(s, i)
+                arg, i = _group(s, i)
                 if name == "begin":
                     i = _option(s, i)
-                    if i < n and s[i] == "{":
+                    for _ in range(_ENV_ARGS.get(arg, 0)):  # column widths, not words
                         _, i = _group(s, i)
+                        i = _option(s, i)
             elif name == "href":
                 url, i = _group(s, i)
                 label, i = _group(s, i)

@@ -58,6 +58,7 @@ export function searchProgress(s: Search) {
 
 export function searchLine(s: Search) {
   const time = clock(s.seconds ?? 0)
+  if (s.waiting) return `Waiting for your AI service’s free limit to refill · ${time}`
   if (s.stage === 'read') return `${s.read} of ${s.total} read · ${time}`
   if (s.stage === 'rank') return `Comparing ${plural(s.passed ?? 0, 'job')} with your résumé · ${time}`
   return `Company sites first · ${time}`
@@ -156,7 +157,7 @@ function Best({ job, view, top }: { job: Job; view: JobsView; top: number }) {
         <Meta job={job}><Safe care={job.care} /></Meta>
         <h3><Link to={jobPath(job.id)}>{job.title}</Link></h3>
         {job.reason && <p style={{ color: 'var(--ink2)', maxWidth: 560 }}>{job.reason}</p>}
-        {job.note.text && !job.tailoring && !job.ready && <p className={`small t-${job.note.tone}`} style={{ fontWeight: 500 }}>{job.note.text}</p>}
+        {job.note.text && !job.ready && <p className={`small t-${job.note.tone}`} style={{ fontWeight: 500 }}>{job.note.text}</p>}
         <div className="row" style={{ maxWidth: 360, gap: 14 }}>
           <div className="grow"><PayLine pay={job.pay} range={view.pay} top={top} /></div>
           <strong style={{ fontSize: 14 }}>{job.pay ? payText(job.pay) : 'Pay not stated'}</strong>

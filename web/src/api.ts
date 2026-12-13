@@ -77,6 +77,7 @@ export interface Search {
   total?: number
   read?: number
   passed?: number
+  waiting?: boolean
   trays?: Partial<Record<Tray, number>>
   feed?: FeedItem[]
 }

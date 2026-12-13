@@ -45,9 +45,13 @@ const tidy: Record<string, string> = {
   sql: 'SQL', 'power bi': 'Power BI', aws: 'AWS', gcp: 'GCP', k8s: 'Kubernetes', seo: 'SEO',
   html: 'HTML', css: 'CSS', php: 'PHP', gst: 'GST', sap: 'SAP', crm: 'CRM', api: 'API',
   'ci/cd': 'CI/CD', 'node.js': 'Node.js', javascript: 'JavaScript', typescript: 'TypeScript',
+  fastapi: 'FastAPI', nlp: 'NLP', ios: 'iOS', graphql: 'GraphQL', github: 'GitHub', jquery: 'jQuery',
   postgresql: 'PostgreSQL', mysql: 'MySQL', mongodb: 'MongoDB', dbt: 'dbt', '.net': '.NET',
 }
-export const skillText = (s: string) => tidy[s] ?? s.charAt(0).toUpperCase() + s.slice(1)
+const shortNames = ['go', 'git', 'vue', 'c++', 'nlp', 'elm', 'ios', 'r', 'c', 'c#']
+/** "sns" is SNS, but "go" is Go. */
+export const skillText = (s: string) =>
+  tidy[s] ?? (s.length <= 3 && !shortNames.includes(s) ? s.toUpperCase() : s.charAt(0).toUpperCase() + s.slice(1))
 
 export const whatsapp = (title: string, company: string, url: string) =>
   'https://wa.me/?text=' +

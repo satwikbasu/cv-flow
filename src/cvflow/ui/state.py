@@ -184,8 +184,15 @@ class State:
         self._licence_ok = self._saved_licence_ok()
         limits = self.ext.limits if self.ext else FREE
         self.engine = self._build(config, self.config_path, limits=limits)
+        self.ai_waiting = False
+        for client in getattr(self.engine, "clients", ()):
+            client.on_wait = self._ai_waits
         if old is not None and not self.search.running and not self.tailoring:
             old.store.close()
+        self.changed()
+
+    def _ai_waits(self, waiting: bool) -> None:
+        self.ai_waiting = waiting
         self.changed()
 
     BUSY = "Something else is still running. Wait for it to finish, then try again."

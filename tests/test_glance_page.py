@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from cvflow.onboarding.glance import glance, role_ideas
 from cvflow.resume.page import page, page_from_file, plain
 
@@ -104,3 +106,19 @@ def test_page_never_reads_outside_the_resume_folder(tmp_path):
 def test_plain_keeps_the_words_of_unknown_commands():
     assert plain(r"Built \emph{fast} \href{https://x.example}{tools} \& more -- 5\%") == (
         "Built fast tools & more – 5%")
+
+
+@pytest.mark.parametrize("heading", [
+    r"\begin{center}{\Huge Asha Menon}\\\href{mailto:a@x.example}{a@x.example} | Pune"
+    r"\end{center}",
+    r"\begin{center}\textbf{\Huge \scshape Asha Menon} \\ \vspace{1pt} a@x.example $|$ Pune"
+    r"\end{center}",
+    "{\\LARGE \\textbf{Asha Menon}}\\\\\na@x.example | Pune\n",
+    r"\begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}\textbf{Asha Menon} \\ "
+    r"a@x.example | Pune \end{tabular*}",
+    r"\begin{flushleft}[t]{\Large\bfseries Asha Menon}\newline a@x.example | Pune"
+    r"\end{flushleft}",
+])
+def test_the_name_is_the_first_line_however_the_heading_is_written(heading):
+    tex = "\\begin{document}\n" + heading + "\n\\section{Work}\\end{document}"
+    assert page(tex, Path("."))["head"] == ["Asha Menon", "a@x.example | Pune"]
